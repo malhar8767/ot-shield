@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "otshield"
+version = "0.1.0"
+description = "OT-Shield: Hybrid CNN+Transformer IDS with SDN/OpenFlow mitigation for Modbus/TCP ICS"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["otshield*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

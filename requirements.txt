@@ -1,0 +1,13 @@
+pymodbus==3.9.2  # 3.10+ renamed slave->device_id; 3.16 dropped sync getValues used by the PLC physics loop
+scapy>=2.5.0
+dpkt>=1.9.8
+pandas>=2.0.0
+pyarrow>=14.0.0
+numpy>=1.24.0
+pyyaml>=6.0
+streamlit>=1.32.0
+requests>=2.31.0
+scikit-learn>=1.3.0
+matplotlib>=3.7.0
+joblib>=1.3.0
+pytest>=8.0.0

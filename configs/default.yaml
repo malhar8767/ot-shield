@@ -1,0 +1,75 @@
+# OT-Shield MVP Configuration
+
+network:
+  switch_name: "s1"
+  openflow_protocol: "OpenFlow13"
+  plc_port: 502
+  hosts:
+    hmi:
+      ip: "10.0.0.10"
+      mac: "00:00:00:00:00:10"
+    plc1:
+      ip: "10.0.0.20"
+      mac: "00:00:00:00:00:20"
+    eng_ws:
+      ip: "10.0.0.30"
+      mac: "00:00:00:00:00:30"
+    scrubber:
+      ip: "10.0.0.50"
+      mac: "00:00:00:00:00:50"
+    attacker:
+      ip: "10.0.0.66"
+      mac: "00:00:00:00:00:66"
+    ids_tap:
+      ip: null
+      mac: "00:00:00:00:00:99"
+
+runtime:
+  dir: "/tmp/otshield"
+  state_file: "/tmp/otshield/state.json"
+  topology_file: "/tmp/otshield/topology.json"
+  alerts_file: "/tmp/otshield/alerts.jsonl"
+  mitigations_file: "/tmp/otshield/mitigations.jsonl"
+  attack_log_file: "/tmp/otshield/attack_log.jsonl"
+  scrubber_log_file: "/tmp/otshield/scrubber_log.jsonl"
+  scrubber_map_file: "/tmp/otshield/scrubber_map.json"
+  hmi_stats_file: "/tmp/otshield/hmi_stats.json"
+
+plc:
+  unit_id: 1
+  initial_level: 50.0
+  low_sp: 30
+  high_sp: 70
+  overflow_threshold: 100.0
+  max_level: 110.0
+  dt_sec: 0.1
+  state_write_sec: 0.2
+
+data:
+  window_size: 32
+  stride: 8
+  raw_bytes_len: 64
+  malicious_window_ratio: 0.25
+  val_file_fraction: 0.15
+  classes:
+    - "benign"
+    - "recon"
+    - "unauthorized_write"
+    - "flood_dos"
+
+model:
+  epochs: 15
+  batch_size: 64
+  lr: 3.0e-4
+  d_model: 128
+  n_heads: 4
+  n_layers: 3
+  ff_dim: 256
+  dropout: 0.1
+
+mitigation:
+  allowlisted_ips:
+    - "10.0.0.10"
+  debounce_sec: 2.0
+  recon_escalate_count: 3
+  tier2_fallback_to_tier3: false

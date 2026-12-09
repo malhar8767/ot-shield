@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Data & Captures
+data/
+*.pcap
+*.pcapng
+*.npz
+
+# Trained weights & logs
+models/*.pt
+models/*.joblib
+models/*.pkl
+*.log
+/tmp/otshield/
+
+# IDE / OS
+.DS_Store
+.vscode/
+.idea/
+Thumbs.db
