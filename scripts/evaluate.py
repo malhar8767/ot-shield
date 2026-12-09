@@ -105,6 +105,7 @@ def evaluate_all(data_dir: Path, models_dir: Path, reports_dir: Path) -> None:
     rf_path = models_dir / "rf.joblib"
     if rf_path.exists():
         rf = joblib.load(rf_path)
+        rf.n_jobs = 1  # single-window latency: avoid thread-pool start-up cost per call
         y_pred = rf.predict(test_npz["X_stats"])
         sample = test_npz["X_stats"][:1]
         t0 = time.perf_counter()
