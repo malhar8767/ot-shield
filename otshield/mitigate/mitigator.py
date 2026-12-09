@@ -28,11 +28,14 @@ class Mitigator:
         self.mode = mode
         self.dry_run = dry_run
         self.engine = PolicyEngine(_policy_cfg(mode))
+        self.protected = frozenset(load_config()["mitigation"].get("protected_ips", []))
 
     def tier_of(self, ip: str) -> int:
         return self.engine.tier_of(ip)
 
     def handle_alert(self, alert: dict) -> int | None:
+        if alert["src"] in self.protected:
+            return None  # e.g. the scrubber relaying a steered attacker's reads to the PLC
         tier = self.engine.on_alert(alert, time.time())
         if tier is None:
             return None

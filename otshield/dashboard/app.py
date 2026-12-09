@@ -100,6 +100,68 @@ blocked_writes = [s for s in scrubber_logs if s.get("verdict") == "blocked"]
 
 st.title("🛡️ OT-Shield — Industrial Modbus IDS & SDN Defence")
 
+# ----------------------------------------------------------------- one-click control panel
+ctl = _read_json(paths["dir"] / "control_state.json", {})
+ctl_dir = paths["dir"] / "control"
+
+
+def _send(cmd: str) -> None:
+    ctl_dir.mkdir(parents=True, exist_ok=True)
+    (ctl_dir / cmd).write_text(str(time.time()))
+    st.toast(f"Sent: {cmd.replace('_', ' ')}")
+
+
+controller_up = bool(ctl.get("ready")) and time.time() - float(ctl.get("ts", 0)) < 5
+defence_on = ctl.get("mode", "OTSHIELD") == "OTSHIELD"
+attack_now = ctl.get("attack")
+
+with st.sidebar:
+    st.header("Demo controls")
+    if not controller_up:
+        st.warning("Controller not running. Start it with 'Start OT-Shield' on the Desktop.")
+    st.markdown(f"**Defence:** {'🟢 ON — OT-Shield tiered response' if defence_on else '🔴 OFF — alerts only'}")
+    d1, d2 = st.columns(2)
+    if d1.button("Defence ON", disabled=defence_on or not controller_up, use_container_width=True):
+        _send("mode_OTSHIELD")
+    if d2.button("Defence OFF", disabled=(not defence_on) or not controller_up, use_container_width=True):
+        _send("mode_ALERT_ONLY")
+
+    st.markdown("**Launch an attack** (from 10.0.0.66)")
+    busy = bool(attack_now) or not controller_up
+    if st.button("💧 Unauthorized write (30 s)", disabled=busy, use_container_width=True):
+        _send("attack_write")
+    if st.button("🌊 Modbus flood (20 s)", disabled=busy, use_container_width=True):
+        _send("attack_flood")
+    if st.button("🔎 Reconnaissance scan (20 s)", disabled=busy, use_container_width=True):
+        _send("attack_recon")
+    if attack_now:
+        left = max(0, int(float(ctl.get("attack_until") or 0) - time.time()))
+        st.info(f"{attack_now} attack running — {left} s left")
+
+    st.divider()
+    if st.button("↺ Reset tank & release all blocks", disabled=not controller_up, use_container_width=True):
+        _send("reset")
+    if st.button("⏻ Stop OT-Shield", disabled=not controller_up, use_container_width=True):
+        _send("stop")
+    st.caption(f"Last event: {ctl.get('last_event', '-')}")
+    with st.expander("Demo script", expanded=False):
+        st.markdown(
+            "1. Watch the tank cycle 30-70 % (normal plant).\n"
+            "2. **Defence OFF** → **Unauthorized write** → tank overflows (>100 %).\n"
+            "3. **Defence ON** (resets the plant) → **Unauthorized write** → alert, TIER2 scrubber, "
+            "Blocked Writes rises, tank stays safe.\n"
+            "4. **Modbus flood** → TIER3 isolation, HMI keeps polling.\n"
+            "5. Click **Release** on the mitigation card to show operator control."
+        )
+
+if controller_up:
+    if attack_now:
+        st.error(f"⚠️ {attack_now.upper()} attack in progress from 10.0.0.66 — defence is {'ON' if defence_on else 'OFF'}")
+    elif defence_on:
+        st.success("Defence ON — OT-Shield is watching the network and will respond automatically.")
+    else:
+        st.warning("Defence OFF — attacks are detected and logged, but nothing is blocked.")
+
 # KPI Row
 level_val = state.get("level", 0.0)
 pump_str = "ON" if state.get("pump_on") else "OFF"

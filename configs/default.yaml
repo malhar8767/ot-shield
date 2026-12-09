@@ -68,8 +68,11 @@ model:
   dropout: 0.1
 
 mitigation:
-  allowlisted_ips:
+  allowlisted_ips:           # operators: never above TIER1 (watch)
     - "10.0.0.10"
+  protected_ips:             # OT-Shield infrastructure: never a mitigation target (scrubber relays suspect traffic)
+    - "10.0.0.20"
+    - "10.0.0.50"
   debounce_sec: 2.0
   recon_escalate_count: 3
   tier2_fallback_to_tier3: false

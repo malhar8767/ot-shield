@@ -94,8 +94,28 @@ writes): **0 alerts, 0 false mitigations**. Sensor capture-to-alert latency ~10 
 
 ## Quick start
 
+### One click (Windows + WSL)
+
+Double-click **Start OT-Shield** (Desktop shortcut, or `Start OT-Shield.bat` in this folder). It
+starts the Mininet plant, scrubber, live sensor and dashboard inside WSL and opens
+http://localhost:8501. Everything else is buttons in the dashboard sidebar:
+
+| Button | What happens |
+|---|---|
+| Defence ON / OFF | switches the sensor between OTSHIELD and ALERT_ONLY and resets the plant |
+| Unauthorized write / Modbus flood / Recon scan | launches that attack from the attacker host (10.0.0.66) |
+| Reset tank & release all blocks | level back to 50 %, auto mode, all OpenFlow mitigations removed |
+| Release <ip> | removes the mitigation for one host |
+| Stop OT-Shield | shuts everything down (or use `Stop OT-Shield.bat`) |
+
+Keep the black OT-Shield window open while demoing. Requires the one-time WSL setup below
+(`/opt/ot-shield` -> this folder, venv at `/opt/otshield-venv`).
+
+### Manual / Linux
+
 Tested on **WSL2 Ubuntu 24.04** (kernel with the `openvswitch` module) and works the same on an
-Ubuntu 22.04/24.04 VM. Mininet needs root.
+Ubuntu 22.04/24.04 VM. Mininet needs root. `sudo bash scripts/start_otshield.sh` is the Linux
+equivalent of the one-click launcher.
 
 ```bash
 bash scripts/setup_vm.sh && source .venv/bin/activate   # apt + venv (pymodbus pinned to 3.9.2)
