@@ -16,8 +16,9 @@ import sys
 import time
 import urllib.request
 
-from otshield.config import REPO_ROOT, append_jsonl, atomic_write_json, get_runtime_paths, load_config
+from otshield.config import REPO_ROOT, append_jsonl, atomic_write_json, get_runtime_paths, load_config, read_json
 from otshield.mitigate import openflow
+from otshield.report import incident as incident_report
 from otshield.testbed.topology import build_and_start_topology
 from scripts.run_testbed import start_plant_processes, stop_plant_processes
 
@@ -43,6 +44,10 @@ class Controller:
         self.attack_kind: str | None = None
         self.attack_until = 0.0
         self.last_event = "Starting..."
+        self.incident: dict | None = None  # open incident (attack running or settling)
+        self.pre: list = []  # rolling 10 s of PLC samples before an attack
+        self.last_report: str | None = None
+        self.settle_sec = 8.0
 
     # -- status -------------------------------------------------------------------
     def publish(self, ready: bool = True) -> None:
@@ -52,11 +57,80 @@ class Controller:
             "attack": self.attack_kind if running else None,
             "attack_until": self.attack_until if running else None,
             "last_event": self.last_event,
+            "incident": ({"id": self.incident["id"], "phase": "settling" if self.incident.get("end") else "active",
+                          "report_at": (self.incident.get("end") or 0) + self.settle_sec}
+                         if self.incident else None),
+            "last_report": self.last_report,
         })
 
     def event(self, text: str, kind: str = "info") -> None:
         self.last_event = text
         append_jsonl(self.paths["dir"] / "events.jsonl", {"ts": time.time(), "kind": kind, "text": text})
+
+    # -- incidents ------------------------------------------------------------------
+    def sample(self) -> None:
+        st = read_json(self.paths["state"], {}) or {}
+        if not st:
+            return
+        row = [round(time.time(), 2), st.get("level", 0.0), int(bool(st.get("pump_on"))),
+               int(bool(st.get("manual_mode"))), st.get("low_sp", 30), st.get("high_sp", 70)]
+        if self.incident:
+            self.incident["samples"].append(row)
+        else:
+            self.pre.append(row)
+            self.pre = [r for r in self.pre if r[0] > time.time() - 10]
+
+    def open_incident(self, kind: str, dur: float) -> None:
+        now = time.time()
+        self.incident = {
+            "id": time.strftime("INC-%Y%m%d-%H%M%S-") + kind, "kind": kind, "mode": self.mode,
+            "attacker_ip": self.attacker_ip, "target_ip": self.plc_ip, "start": now, "end": None,
+            "samples": list(self.pre), "hmi_before": read_json(self.paths["hmi_stats"], {}),
+            "sensor_before": read_json(self.paths["sensor_stats"], {}), "aborted": False,
+        }
+
+    def _flows(self) -> str:
+        res = subprocess.run(["ovs-ofctl", "-O", "OpenFlow13", "dump-flows", self.topo["switch"]],
+                             capture_output=True, text=True)
+        keep = []
+        for line in res.stdout.splitlines():
+            if "cookie=0x0," in line or "OFPST_FLOW" in line or not line.strip():
+                continue
+            keep.append(" ".join(p for p in line.split() if not p.startswith(("duration=", "idle_age=", "hard_age="))))
+        return "\n".join(keep)
+
+    def close_incident(self, aborted: bool = False) -> None:
+        inc, self.incident = self.incident, None
+        if not inc:
+            return
+        now = time.time()
+        inc["end"] = inc["end"] or now
+        inc["settle_end"] = now
+        inc["aborted"] = inc["aborted"] or aborted
+        inc["hmi_after"] = read_json(self.paths["hmi_stats"], {})
+        inc["sensor_after"] = read_json(self.paths["sensor_stats"], {})
+        try:
+            inc["flows"] = self._flows()
+            r = incident_report.build(inc, self.paths)
+            out = incident_report.save(r)
+            self.last_report = r["id"]
+            self.event(f"Incident report {r['id']} ready - verdict: {r['verdict']}", "report")
+            log(f"incident report written: {out}")
+        except Exception as exc:  # never let reporting break the demo
+            log(f"incident report failed: {exc!r}")
+            self.event(f"Incident report failed: {exc}", "alert")
+
+    def tick_incident(self) -> None:
+        inc = self.incident
+        if not inc:
+            return
+        if inc["end"] is None and not (self.attack and self.attack.poll() is None):
+            inc["end"] = time.time()
+            self.attack_kind = None
+            self.event(f"{inc['kind'].capitalize()} attack finished - collecting evidence for the incident report "
+                       f"({self.settle_sec:.0f} s)", "info")
+        elif inc["end"] is not None and time.time() - inc["end"] >= self.settle_sec:
+            self.close_incident()
 
     # -- processes ------------------------------------------------------------------
     def start_sensor(self) -> None:
@@ -115,7 +189,10 @@ class Controller:
 
     # -- commands -------------------------------------------------------------------
     def reset_plant(self) -> None:
+        if self.incident:  # report on what happened before the logs are cleared
+            self.close_incident(aborted=self.incident["end"] is None)
         self.stop_attack()
+        self.pre = []
         openflow.release_all()  # logs RELEASE -> the sensor resets its per-host policy state
         (self.paths["dir"] / "hmi_restore.flag").unlink(missing_ok=True)
         (self.paths["dir"] / "reset_plc.flag").write_text("reset")
@@ -133,14 +210,20 @@ class Controller:
             if self.attack and self.attack.poll() is None:
                 self.event(f"Ignored: {self.attack_kind} attack still running")
                 return True
+            if self.incident:  # previous incident still settling: report it now
+                self.close_incident()
+            # every attack starts from a clean plant, so each incident report covers exactly one attack
+            self.reset_plant()
+            time.sleep(0.6)  # PLC applies the reset flag within 100 ms; let the HMI see normal values
             mod, dur = ATTACKS[kind]
+            self.open_incident(kind, dur)
             self.attack = self.net.get("attacker").popen(
                 [PY, "-m", mod, "--target", self.plc_ip, "--duration", str(dur)], env=ENV)
             self.attack_kind, self.attack_until = kind, time.time() + dur
             self.event(f"Attacker (10.0.0.66) launched a {kind} attack ({dur} s)", "attack")
         elif cmd == "reset":
             self.reset_plant()
-            self.event("Plant reset: level 50 %, auto mode, all OpenFlow mitigations removed", "good")
+            self.event("Plant reset: line pressure 50 % of MAOP, automatic control, trip 70 %, all OpenFlow mitigations removed", "good")
         elif cmd.startswith("mode_"):
             mode = cmd.split("_", 1)[1]
             if mode in ("OTSHIELD", "ALERT_ONLY", "BLOCK_HOST"):
@@ -158,14 +241,15 @@ class Controller:
         self.publish(ready=False)
         cfg = load_config()
         self.plc_ip = cfg["network"]["hosts"]["plc1"]["ip"]
+        self.attacker_ip = cfg["network"]["hosts"]["attacker"]["ip"]
         self.net, self.topo = build_and_start_topology(cfg)
         try:
             start_plant_processes(self.net, cfg, with_scrubber=True)
             self.start_sensor()
             self.start_dashboard()
             self.start_webui()
-            self.event("OT-Shield ready: plant running, AI sensor watching, defence ON", "good")
-            log("OT-Shield is running. Use the dashboard; close this window or run 'Stop OT-Shield' to quit.")
+            self.event("OT-Shield ready: pipeline pump station running, AI sensor watching, defence ON", "good")
+            log("OT-Shield is running. Demo UI: http://localhost:8080 ; close this window or run 'Stop OT-Shield' to quit.")
             alive = True
             while alive:
                 for f in sorted(self.ctl_dir.iterdir(), key=lambda p: p.stat().st_mtime):
@@ -175,8 +259,10 @@ class Controller:
                 if self.sensor and self.sensor.poll() is not None:
                     log("sensor exited - restarting")
                     self.start_sensor()
+                self.sample()
+                self.tick_incident()
                 self.publish()
-                time.sleep(0.3)
+                time.sleep(0.25)
         finally:
             log("Shutting down...")
             self.publish(ready=False)

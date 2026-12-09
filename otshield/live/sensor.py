@@ -74,6 +74,9 @@ class Sensor:
         self.convs: dict[tuple[str, str], deque] = defaultdict(lambda: deque(maxlen=self.win))
         self.new_count: dict[tuple[str, str], int] = defaultdict(int)
         self.stats = {"packets": 0, "adus": 0, "windows": 0, "alerts": 0, "dropped": 0, "lat_ms": []}
+        # explainability feed for the demo UI: every decision (benign too) + what the model saw per conversation
+        self.feed: deque = deque(maxlen=40)
+        self.conv_view: dict[str, dict] = {}
         self.started = time.time()
         self._release_seen = 0
 
@@ -123,9 +126,17 @@ class Sensor:
         client, server = key
         if self.mit.tier_of(client) >= TIER3:
             return  # already isolated
+        t_inf = time.perf_counter()
         probs = self.det.predict(adus)
+        infer_ms = (time.perf_counter() - t_inf) * 1000.0
         self.stats["windows"] += 1
         p_attack = float(1.0 - probs[0])
+        top = self.det.classes[int(np.argmax(probs))]
+        rec = {"ts": time.time(), "src": client, "dst": server, "cls": top, "p": round(p_attack, 4),
+               "probs": {c: round(float(v), 4) for c, v in zip(self.det.classes, probs)}, "infer_ms": round(infer_ms, 2)}
+        self.feed.append(rec)
+        # the 32 messages the model just looked at: [direction 0=request 1=response, function code, exception flag]
+        self.conv_view[f"{client}>{server}"] = {**rec, "seq": [[a["direction"], a["fc"], a["is_exception"]] for a in adus]}
         if p_attack < self.threshold:
             return
         cls_idx = int(np.argmax(probs[1:]) + 1)
@@ -172,6 +183,9 @@ class Sensor:
                 "queue": self.q.qsize(),
                 "lat_ms_mean": float(np.mean(lat)) if lat else None,
                 "lat_ms_p95": float(np.percentile(lat, 95)) if lat else None,
+                "feed": list(self.feed)[-25:],
+                "conv_view": self.conv_view,
+                "isolated": [ip for ip in {k.split(">")[0] for k in self.conv_view} if self.mit.tier_of(ip) >= TIER3],
             },
         )
 
@@ -191,7 +205,7 @@ class Sensor:
                     pass
                 except Exception as exc:  # never crash on malformed packets
                     log.debug("packet error: %s", exc)
-                if time.time() - last_aux > 1.0:
+                if time.time() - last_aux > 0.5:
                     last_aux = time.time()
                     self._sync_releases()
                     self._write_stats()

@@ -113,6 +113,43 @@ Suggested demo (about 3 minutes): Defence OFF -> Unauthorized write (tank overfl
 Defence ON -> Unauthorized write (TIER 2: writes blocked by the scrubber, tank stays safe) ->
 Modbus flood (TIER 3: attacker isolated, HMI keeps polling 100 %). Stop with `Stop OT-Shield.bat`.
 
+**Petrol-pipeline scenario.** The demo presents the plant as booster pump station PS-1 on a 42 km petrol
+product line (tank farm -> pump P-101 -> line -> terminal). The PLC and its Modbus register map are unchanged
+(`otshield/plant_view.py` only maps them): input register 0 = line pressure in % of MAOP (70 bar), coil 0 =
+booster pump, coil 1 = manual override, holding registers 0/1 = pump-start / high-pressure trip. The traffic is
+therefore identical to the training data and the model needs no retraining. The write attack forces the pump on
+and raises the trip, so pressure passes MAOP (overpressure / rupture risk). The pressure model is a simplified
+first-order line-pack model.
+
+**Incident report after every attack.** When an attack ends, the controller waits 8 s, collects the
+evidence, and writes `reports/incidents/INC-<date>-<time>-<kind>.html` (printable / Save as PDF) plus `.json`. The
+demo UI pops up a summary. The report contains:
+
+- the verdict, time to detect and time to mitigate
+- a pressure chart with alert and mitigation markers
+- process impact
+- model output: first-alert probabilities, class split before and after containment, and latency
+- the OpenFlow actions, plus the actual `ovs-ofctl dump-flows` rules
+- the scrubber's verdicts by function code
+- HMI availability
+- the MITRE ATT&CK for ICS mapping
+- the first alerts as evidence
+- recommendations
+
+Each attack button starts from a clean plant, so a report covers exactly one attack. Example reports:
+`reports/incidents/samples/`.
+
+**Inside the model, live.** For every conversation the UI shows:
+
+- the exact 32-message window the model judged last (reads, writes, unusual codes, normal and error replies)
+- its four output probabilities
+- a feed of every inference, benign ones included
+
+Observed: write attacks are classified correctly before containment (100 % in the sample runs). After TIER 2,
+the attacker's rejected writes (Modbus exception replies) are mostly labelled *reconnaissance*; the host stays
+flagged. In the first ~0.5 s of a flood or a recon scan the model can confuse the two. Both lead to TIER 3
+isolation within 0.4-0.9 s, so containment is unaffected.
+
 Everything shown is live: plant values come from the simulated PLC, alerts from the Hybrid model
 classifying mirrored packets, badges from the OpenFlow rules actually installed. The moving dots on
 the map are illustrative (route and attack state), not one dot per packet.

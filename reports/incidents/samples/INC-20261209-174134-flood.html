@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>INC-20261209-174134-flood - OT-Shield incident report</title>
+<style>
+body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#1d2433;margin:0;background:#f4f6fa}
+.page{max-width:980px;margin:0 auto;background:#fff;padding:36px 44px;box-shadow:0 0 0 1px #e3e6ee}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:16px;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid #e3e6ee}
+.muted{color:#5b6478} .meta{display:flex;flex-wrap:wrap;gap:6px 22px;color:#5b6478;font-size:13px;margin:8px 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px} .kpi{border:1px solid #e3e6ee;border-radius:10px;padding:10px 12px}
+.kpi .l{font-size:12px;color:#5b6478} .kpi .v{font-size:17px;font-weight:700}
+.good{border-left:5px solid #2f855a} .warning{border-left:5px solid #b7791f} .serious{border-left:5px solid #dd6b20} .critical{border-left:5px solid #c0392b}
+.kpi.critical .v{color:#c0392b} .kpi.good .v{color:#2f855a}
+table{border-collapse:collapse;width:100%;font-size:12.5px} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eef0f5;vertical-align:top} th{background:#f7f8fb;font-weight:600}
+.bar{display:grid;grid-template-columns:240px 1fr 70px;gap:10px;align-items:center;margin:4px 0;font-size:13px}
+.bt{background:#eef0f5;border-radius:4px;height:12px;overflow:hidden} .bt i{display:block;height:100%;background:#1f5fbf;border-radius:0 4px 4px 0}
+.bv{text-align:right;font-variant-numeric:tabular-nums}
+pre{background:#0f172a;color:#dbe4f5;padding:12px;border-radius:8px;font-size:11.5px;overflow-x:auto;white-space:pre-wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px} ul{margin:6px 0;padding-left:20px} li{margin:3px 0}
+.tag{display:inline-block;background:#eef2fb;border:1px solid #d6def0;border-radius:6px;padding:1px 7px;margin:2px 4px 2px 0;font-size:12px}
+.print{position:fixed;right:20px;top:16px;background:#1f5fbf;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+@media print{.print{display:none} body{background:#fff} .page{box-shadow:none;padding:0}}
+</style></head><body><button class="print" onclick="print()">Print / Save as PDF</button><div class="page">
+<div class="muted" style="font-size:12px;letter-spacing:1px">OT-SHIELD INCIDENT REPORT · Petrol product pipeline - booster pump station PS-1</div>
+<h1>INC-20261209-174134-flood: Modbus flood - denial of service against the pump-station PLC</h1>
+<div class="meta"><span>Start: <b>2026-12-09 17:41:34</b></span><span>Duration: <b>20.7 s</b></span>
+<span>Attacker: <b>10.0.0.66</b></span><span>Target: <b>PLC 10.0.0.20</b></span>
+<span>Mode: <b>Defence ON (OT-Shield tiered response)</b></span><span>Generated: 2026-12-09 17:42:03</span></div>
+<div class="kpis"><div class='kpi good'><div class='l'>Verdict</div><div class='v'>DETECTED AND CONTAINED (TIER 3)</div></div><div class='kpi '><div class='l'>Time to detect</div><div class='v'>0.45 s</div></div><div class='kpi '><div class='l'>Time to mitigate</div><div class='v'>0.64 s</div></div><div class='kpi '><div class='l'>Peak line pressure</div><div class='v'>70.4 % MAOP (49.3 bar)</div></div><div class='kpi '><div class='l'>Writes blocked</div><div class='v'>0</div></div><div class='kpi '><div class='l'>HMI availability</div><div class='v'>100.0 %</div></div></div>
+
+<h2>1. Executive summary</h2><ul><li>At 17:41:34 host 10.0.0.66 launched a 21-second flood attack against the pump-station PLC (10.0.0.20) while the system was in mode: Defence ON (OT-Shield tiered response).</li><li>The AI sensor (Hybrid CNN + Transformer) raised its first alert 0.45 s after the attack started, classifying it as reconnaissance with 100 % confidence. Before containment it raised 4 alerts, 25 % of them with the correct class (flood / denial of service). Mean model latency 44.7 ms per window.</li><li>OT-Shield enforced TIER 3 on the attacker 0.64 s after the attack started by pushing OpenFlow rules to switch s1.</li><li>The operator HMI completed 100.0 % of its 59 polls during the incident, so legitimate operations continued.</li></ul>
+
+<h2>2. What the attacker did</h2><p>The attacker opens connections to the PLC and sends Modbus read requests as fast as it can (thousands per second) to exhaust the PLC and the control network, so the operator HMI loses visibility or control.</p>
+<p><b>Potential consequence on a real pipeline:</b> Operators lose sight of line pressure and pump state; a real abnormal condition could go unnoticed.</p>
+<p><b>MITRE ATT&amp;CK for ICS:</b> <span class='tag'>T0814 Denial of Service</span><span class='tag'>T0815 Denial of View (intended impact)</span></p>
+
+<h2>3. Physical process: line pressure during the incident</h2>
+<svg viewBox="0 0 760 260" width="100%" role="img" aria-label="Line pressure during the incident"><rect x="46.0" y="14" width="501.2" height="212" fill="#fdecec"/><text x="50.0" y="26" font-size="11" fill="#9b2c2c">attack active</text><line x1="46" x2="746" y1="226.0" y2="226.0" stroke="#e3e6ee" stroke-width="1"/><text x="40" y="230.0" font-size="11" fill="#5b6478" text-anchor="end">0%</text><line x1="46" x2="746" y1="179.9" y2="179.9" stroke="#e3e6ee" stroke-width="1"/><text x="40" y="183.9" font-size="11" fill="#5b6478" text-anchor="end">25%</text><line x1="46" x2="746" y1="133.8" y2="133.8" stroke="#e3e6ee" stroke-width="1"/><text x="40" y="137.8" font-size="11" fill="#5b6478" text-anchor="end">50%</text><line x1="46" x2="746" y1="87.7" y2="87.7" stroke="#e3e6ee" stroke-width="1"/><text x="40" y="91.7" font-size="11" fill="#5b6478" text-anchor="end">75%</text><line x1="46" x2="746" y1="41.7" y2="41.7" stroke="#c0392b" stroke-width="1" stroke-dasharray="5 4"/><text x="40" y="45.7" font-size="11" fill="#5b6478" text-anchor="end">100%</text><text x="746" y="36.7" font-size="11" fill="#c0392b" text-anchor="end">MAOP 70 bar</text><line x1="46" x2="746" y1="97.0" y2="97.0" stroke="#b7791f" stroke-dasharray="3 4"/><text x="746" y="92.0" font-size="11" fill="#8a5a12" text-anchor="end">normal trip 70 %</text><line x1="56.9" x2="56.9" y1="14" y2="226" stroke="#b7791f" stroke-width="2"/><text x="60.9" y="220" font-size="11" fill="#b7791f">AI alert +0.45 s</text><line x1="61.5" x2="61.5" y1="14" y2="226" stroke="#2f855a" stroke-width="2"/><text x="65.5" y="206" font-size="11" fill="#2f855a">OpenFlow mitigation +0.64 s</text><polyline points="46.0,135.7 52.1,137.1 58.1,137.9 64.4,138.6 70.7,139.4 77.0,140.8 83.3,141.6 89.3,142.3 95.4,143.0 101.4,144.5 107.7,145.3 113.8,146.0 120.1,146.7 126.1,147.5 132.2,148.2 138.3,149.7 144.3,150.4 150.4,151.2 156.4,151.9 162.5,153.4 168.5,154.1 174.6,154.8 180.9,155.6 186.9,157.1 193.0,157.8 199.0,158.5 205.1,159.3 211.1,160.7 217.2,161.5 223.2,162.2 229.3,163.0 235.3,164.4 241.6,165.2 247.7,165.9 253.7,166.6 260.0,167.4 266.1,168.9 272.2,169.6 278.2,170.3 284.5,170.0 290.6,167.0 296.6,165.5 302.9,164.1 309.0,162.6 315.0,159.6 321.1,158.2 327.1,156.7 333.2,155.2 339.2,153.7 345.3,150.8 351.6,149.3 357.6,147.8 363.7,146.4 369.7,143.4 375.8,141.9 381.8,140.5 387.9,139.0 393.9,136.0 400.0,134.6 406.0,133.1 412.3,131.6 418.4,128.7 424.5,127.2 430.5,125.7 436.6,124.2 442.6,121.3 448.9,119.8 455.0,118.3 461.0,116.9 467.1,115.4 473.4,112.4 479.4,111.0 485.5,109.5 491.5,108.0 497.6,105.1 503.6,103.6 509.9,102.1 516.0,100.6 522.0,99.2 528.1,96.2 534.1,97.0 540.2,97.7 546.5,98.4 552.5,99.9 558.6,100.6 564.6,101.4 570.7,102.1 576.8,103.6 582.8,104.3 588.9,105.1 594.9,105.8 601.2,107.3 607.3,108.0 593.5,108.0 599.5,108.0 605.6,108.0 611.6,108.0 617.7,112.8 623.7,113.5 629.8,114.3 636.1,115.0 642.1,116.5 648.2,117.2 654.5,118.0 660.5,118.7 666.6,119.4 672.6,120.9 678.9,121.7 685.0,122.4 691.0,123.1 697.3,124.6 703.4,125.3 709.4,126.1 715.7,126.8 721.8,128.3 727.8,129.0 733.9,129.8 739.9,130.5 746.0,132.0" fill="none" stroke="#1f5fbf" stroke-width="2" stroke-linejoin="round"/><text x="46.0" y="242" font-size="11" fill="#5b6478" text-anchor="middle">+0s</text><text x="288.1" y="242" font-size="11" fill="#5b6478" text-anchor="middle">+10s</text><text x="530.3" y="242" font-size="11" fill="#5b6478" text-anchor="middle">+20s</text><text x="403.0" y="258" font-size="11" fill="#5b6478" text-anchor="middle">seconds from attack start</text></svg>
+<table><tr><th>Measure</th><th>Value</th><th>Meaning</th></tr>
+<tr><td>Pressure before attack</td><td>n/a</td><td>normal automatic control between pump start 30 % and trip 70 %</td></tr>
+<tr><td>Peak pressure</td><td><b>70.4 % (49.3 bar)</b></td><td>MAOP = 70 bar (100 %)</td></tr>
+<tr><td>Time above MAOP</td><td>0.0 s</td><td>never exceeded</td></tr>
+<tr><td>Manual override forced</td><td>no</td><td>automatic pressure control bypassed by a network command</td></tr>
+<tr><td>High-pressure trip setpoint</td><td>max 70 %</td><td>unchanged</td></tr>
+<tr><td>State at report time</td><td>51.0 % · pump OFF · AUTO · trip 70 %</td><td></td></tr></table>
+
+<h2>4. Detection: AI sensor (Hybrid CNN + Transformer)</h2>
+<div class="two"><div><table>
+<tr><td>Detected</td><td><b>YES</b></td></tr>
+<tr><td>Time to first alert</td><td>0.45 s</td></tr>
+<tr><td>First classification</td><td>reconnaissance (1.0)</td></tr>
+<tr><td>Alerts before containment</td><td>4</td></tr>
+<tr><td>... with the correct class</td><td><b>25.0 %</b> (flood / denial of service)</td></tr>
+<tr><td>Alerts after containment</td><td>0 (attacker still trying; see note)</td></tr>
+<tr><td>Mean confidence</td><td>0.9997</td></tr>
+<tr><td>Model latency mean / p95</td><td>44.7 ms / 61.0 ms</td></tr>
+<tr><td>Windows analysed (all hosts)</td><td>91</td></tr>
+<tr><td>Alerts on other hosts</td><td>0</td></tr></table>
+<p class="muted">How it works: every 8 new Modbus packets of a conversation the sensor takes the last 32 packets
+(header bytes only; IPs, ports and transaction IDs are never used), and the model outputs a probability for each class.
+An alert fires when P(attack) &ge; 0.5.</p></div>
+<div><b>First alert: class probabilities</b><div class='bar'><span class='bl'>recon</span><span class='bt'><i style='width:99.8%'></i></span><span class='bv'>99.8 %</span></div><div class='bar'><span class='bl'>unauthorized_write</span><span class='bt'><i style='width:0.2%'></i></span><span class='bv'>0.2 %</span></div><div class='bar'><span class='bl'>benign</span><span class='bt'><i style='width:0.0%'></i></span><span class='bv'>0.0 %</span></div><div class='bar'><span class='bl'>flood_dos</span><span class='bt'><i style='width:0.0%'></i></span><span class='bv'>0.0 %</span></div><br><b>Alerts before containment, by predicted class</b><div class='bar'><span class='bl'>recon</span><span class='bt'><i style='width:100.0%'></i></span><span class='bv'>3</span></div><div class='bar'><span class='bl'>flood_dos</span><span class='bt'><i style='width:33.3%'></i></span><span class='bv'>1</span></div>
+<br><b>Alerts after containment, by predicted class</b><p class='muted'>None.</p>
+<p class="muted" style="font-size:12px">After containment the attacker's requests are answered with Modbus exceptions by the
+scrubber (or dropped); the model keeps flagging this as attack traffic, usually as reconnaissance-like probing.</p></div></div>
+
+<h2>5. Response: OpenFlow mitigation</h2>
+<table><tr><th>Time</th><th>Action</th><th>Host</th><th>Meaning</th><th>Reason</th></tr><tr><td>+0.45 s</td><td><b>TIER1</b></td><td>10.0.0.66</td><td>TIER 1 - watch: host flagged, traffic still forwarded, analyst notified</td><td class='muted'>recon p=1.00</td></tr><tr><td>+0.64 s</td><td><b>TIER3</b></td><td>10.0.0.66</td><td>TIER 3 - isolate: OpenFlow drop rules discard every IP and ARP packet from the host</td><td class='muted'>flood_dos p=1.00</td></tr></table>
+<p><b>Flow rules on switch s1 at report time</b> (OT-Shield rules only):</p><pre>cookie=0xa000042, table=0, n_packets=375, n_bytes=61410, priority=200,ip,nw_src=10.0.0.66 actions=drop
+cookie=0xa000042, table=0, n_packets=0, n_bytes=0, priority=200,arp,arp_spa=10.0.0.66 actions=drop</pre>
+
+<h2>6. Modbus scrubber</h2>
+<p>Writes blocked: <b>0</b> · reads forwarded: <b>0</b>. Blocked requests receive a Modbus exception
+(0x01 illegal function) so the attacker's tool sees failures while legitimate reads still work.</p><p class='muted'>None.</p>
+
+<h2>7. Availability of legitimate operations</h2>
+<p>Operator HMI (10.0.0.10) polls during the incident: <b>59</b>, failed: <b>0</b>
+(100.0 % success). The HMI is allow-listed and never isolated.</p>
+
+<h2>8. Evidence: first alerts</h2>
+<table><tr><th>Time</th><th>Class</th><th>P(attack)</th><th>Class probabilities</th><th>Latency</th><th>Tier</th></tr><tr><td>+0.45 s</td><td>reconnaissance</td><td>100.0 %</td><td>benign 0% · recon 100% · unauthorized_write 0% · flood_dos 0%</td><td>61.0 ms</td><td>1</td></tr><tr><td>+0.49 s</td><td>reconnaissance</td><td>100.0 %</td><td>benign 0% · recon 66% · unauthorized_write 33% · flood_dos 0%</td><td>37.7 ms</td><td>None</td></tr><tr><td>+0.54 s</td><td>reconnaissance</td><td>100.0 %</td><td>benign 0% · recon 86% · unauthorized_write 14% · flood_dos 0%</td><td>42.8 ms</td><td>None</td></tr><tr><td>+0.58 s</td><td>flood / denial of service</td><td>99.9 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>37.5 ms</td><td>3</td></tr></table>
+
+<h2>9. Recommendations</h2><ul><li>Rate-limit Modbus/TCP per source at the switch (OpenFlow meters).</li><li>Keep a dedicated, prioritised path for HMI polling traffic.</li><li>Review the source host 10.0.0.66: how did an unknown device join the control network? Check switch-port security / NAC.</li></ul>
+<p class="muted" style="margin-top:26px;font-size:12px">Testbed: Mininet + Open vSwitch (OpenFlow 1.3), simulated Modbus/TCP
+pump-station PLC. The pipeline is a simplified first-order line-pack model (pressure rises while the booster pump
+delivers more than the terminal offtake). All figures above were measured live during this incident.</p>
+</div></body></html>

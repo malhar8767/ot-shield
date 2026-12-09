@@ -3,6 +3,8 @@
 GET  /api/state          -> plant, defence, attack, mitigations, events, tank history, KPIs
 POST /api/cmd/<command>  -> attack_write|attack_flood|attack_recon|reset|mode_OTSHIELD|mode_ALERT_ONLY|stop
 POST /api/release/<ip>   -> remove OpenFlow mitigation for one host
+GET  /api/reports        -> list of incident reports (newest first)
+GET  /reports/<id>.html  -> full printable incident report
 """
 
 from __future__ import annotations
@@ -15,14 +17,18 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import re
+
 from otshield.config import get_runtime_paths, read_json, read_jsonl
+from otshield.plant_view import SCENARIO, describe
+from otshield.report import incident as incident_report
 
 HERE = Path(__file__).resolve().parent
 ALLOWED_CMDS = {"attack_write", "attack_flood", "attack_recon", "reset", "mode_OTSHIELD", "mode_ALERT_ONLY", "stop"}
 HOSTS = {"10.0.0.10": "HMI", "10.0.0.20": "PLC", "10.0.0.30": "Eng WS", "10.0.0.50": "Scrubber", "10.0.0.66": "Attacker"}
 CLS_TEXT = {"unauthorized_write": "unauthorized write", "flood_dos": "Modbus flood (DoS)", "recon": "reconnaissance scan"}
 TIER_TEXT = {
-    "TIER1": "TIER 1 - watching (logged only)",
+    "TIER1": "TIER 1 - watching: flagged and logged, traffic still forwarded",
     "TIER2": "TIER 2 - traffic steered to Modbus scrubber: reads allowed, writes blocked",
     "TIER3": "TIER 3 - host isolated: all its packets dropped at the switch",
     "RELEASE": "mitigation released",
@@ -91,6 +97,16 @@ def build_state() -> dict:
         "mode": ctl.get("mode", "OTSHIELD"),
         "attack": ctl.get("attack"),
         "attack_left": max(0, int(float(ctl.get("attack_until") or 0) - now)) if ctl.get("attack") else 0,
+        "pipeline": describe(st),
+        "scenario": SCENARIO,
+        "sensor": {"packets": sensor.get("packets", 0), "adus": sensor.get("adus", 0), "windows": sensor.get("windows", 0),
+                   "alive": now - float(sensor.get("ts", 0)) < 5},
+        "last_alert": ({k: alerts[-1].get(k) for k in ("ts", "src", "dst", "cls", "p", "probs", "latency_ms", "tier")}
+                       if alerts else None),
+        "model": {"feed": sensor.get("feed", []), "convs": sensor.get("conv_view", {}),
+                  "isolated": sensor.get("isolated", []), "mode": sensor.get("mode")},
+        "incident": ctl.get("incident"),
+        "last_report": ctl.get("last_report"),
         "plant": {
             "level": st.get("level", 0), "pump_on": st.get("pump_on", False), "manual": st.get("manual_mode", False),
             "low_sp": st.get("low_sp", 30), "high_sp": st.get("high_sp", 70),
@@ -128,6 +144,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path.startswith("/api/state"):
             self._send(200, json.dumps(build_state()).encode(), "application/json")
+        elif self.path.startswith("/api/reports"):
+            self._send(200, json.dumps(incident_report.list_reports()).encode(), "application/json")
+        elif m := re.fullmatch(r"/reports/(INC-[0-9]{8}-[0-9]{6}-[a-z]+)\.(html|json)", self.path):
+            f = incident_report.REPORT_DIR / f"{m.group(1)}.{m.group(2)}"
+            if f.exists():
+                self._send(200, f.read_bytes(), "text/html; charset=utf-8" if m.group(2) == "html" else "application/json")
+            else:
+                self._send(404, b"report not found", "text/plain")
         elif self.path in ("/", "/index.html"):
             self._send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
         else:

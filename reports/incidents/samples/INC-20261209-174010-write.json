@@ -1,0 +1,952 @@
+{
+ "id": "INC-20261209-174010-write",
+ "generated": 1796838047.990312,
+ "kind": "write",
+ "aborted": false,
+ "scenario": {
+  "name": "Petrol product pipeline - booster pump station PS-1",
+  "product": "Petrol (gasoline)",
+  "maop_bar": 70.0,
+  "pump_flow_m3h": 850.0,
+  "offtake_m3h": 283.0,
+  "segment": "Refinery tank farm -> 42 km, 16-inch line -> Distribution terminal"
+ },
+ "attack": {
+  "title": "Unauthorized Modbus write - booster pump forced on, high-pressure trip disabled",
+  "what": "Every 200 ms the attacker sends three Modbus write commands to the pump-station PLC: FC5 coil 1 = ON (manual override, which bypasses automatic pressure control), FC5 coil 0 = ON (booster pump forced to run) and FC6 holding register 1 = 100 (high-pressure trip raised from 70 % to 100 % of MAOP). With the pump forced on and the trip disabled, line pressure keeps rising past MAOP.",
+  "mitre": [
+   [
+    "T0855",
+    "Unauthorized Command Message"
+   ],
+   [
+    "T0836",
+    "Modify Parameter"
+   ],
+   [
+    "T0831",
+    "Manipulation of Control"
+   ],
+   [
+    "T0879",
+    "Damage to Property (intended impact)"
+   ]
+  ],
+  "consequence": "Pipeline overpressure above MAOP: risk of pipe rupture, petrol spill, fire and environmental damage; emergency shutdown of the line.",
+  "attacker_ip": "10.0.0.66",
+  "target_ip": "10.0.0.20",
+  "start": 1796838010.2571256,
+  "end": 1796838039.9180374,
+  "duration_s": 29.7
+ },
+ "mode": "ALERT_ONLY",
+ "mode_text": "Defence OFF (detect and alert only)",
+ "verdict": "IMPACT - pipeline overpressure",
+ "verdict_class": "critical",
+ "detection": {
+  "detected": true,
+  "time_to_detect_s": 1.41,
+  "first_class": "unauthorized_write",
+  "first_confidence": 1.0,
+  "first_probs": {
+   "benign": 0.0,
+   "recon": 0.0008,
+   "unauthorized_write": 0.9992,
+   "flood_dos": 0.0
+  },
+  "alerts": 108,
+  "class_counts": {
+   "unauthorized_write": 108
+  },
+  "expected_class": "unauthorized_write",
+  "top_class": "unauthorized_write",
+  "accuracy_pct": 100.0,
+  "alerts_before_containment": 108,
+  "alerts_after_containment": 0,
+  "class_counts_after": {},
+  "mean_confidence": 1.0,
+  "latency_ms_mean": 7.9,
+  "latency_ms_p95": 11.9,
+  "windows_analysed": 215,
+  "packets_seen": 1801,
+  "false_alerts_other_hosts": 0
+ },
+ "response": {
+  "actions": [],
+  "time_to_mitigate_s": null,
+  "max_tier": null,
+  "flows": "",
+  "hmi_restore": false
+ },
+ "scrubber": {
+  "blocked": 0,
+  "forwarded": 0,
+  "by_fc": {}
+ },
+ "process": {
+  "baseline_pct": null,
+  "peak_pct": 110.0,
+  "peak_bar": 77.0,
+  "overpressure": true,
+  "seconds_above_maop": 24.7,
+  "seconds_above_normal_trip": 31.7,
+  "pump_forced_manual": true,
+  "max_trip_setpoint_pct": 100,
+  "trip_tampered": true,
+  "final": {
+   "pct": 110.0,
+   "bar": 77.0,
+   "pump_on": true,
+   "manual": true,
+   "trip_pct": 100
+  },
+  "samples": [
+   [
+    0.0,
+    49.0
+   ],
+   [
+    0.25,
+    48.6
+   ],
+   [
+    0.5,
+    48.2
+   ],
+   [
+    0.75,
+    49.8
+   ],
+   [
+    1.0,
+    50.6
+   ],
+   [
+    1.25,
+    51.4
+   ],
+   [
+    1.51,
+    52.2
+   ],
+   [
+    1.76,
+    53.8
+   ],
+   [
+    2.01,
+    54.6
+   ],
+   [
+    2.26,
+    55.4
+   ],
+   [
+    2.51,
+    56.2
+   ],
+   [
+    2.76,
+    57.8
+   ],
+   [
+    3.01,
+    58.6
+   ],
+   [
+    3.27,
+    59.4
+   ],
+   [
+    3.52,
+    60.2
+   ],
+   [
+    3.77,
+    61.8
+   ],
+   [
+    4.02,
+    62.6
+   ],
+   [
+    4.27,
+    63.4
+   ],
+   [
+    4.52,
+    64.2
+   ],
+   [
+    4.77,
+    65.8
+   ],
+   [
+    5.03,
+    66.6
+   ],
+   [
+    5.28,
+    67.4
+   ],
+   [
+    5.53,
+    68.2
+   ],
+   [
+    5.78,
+    69.8
+   ],
+   [
+    6.03,
+    70.6
+   ],
+   [
+    6.28,
+    71.4
+   ],
+   [
+    6.53,
+    72.2
+   ],
+   [
+    6.78,
+    73.0
+   ],
+   [
+    7.04,
+    74.6
+   ],
+   [
+    7.29,
+    75.4
+   ],
+   [
+    7.54,
+    76.2
+   ],
+   [
+    7.79,
+    77.0
+   ],
+   [
+    8.04,
+    78.6
+   ],
+   [
+    8.3,
+    79.4
+   ],
+   [
+    8.55,
+    80.2
+   ],
+   [
+    8.8,
+    81.0
+   ],
+   [
+    9.05,
+    82.6
+   ],
+   [
+    9.31,
+    83.4
+   ],
+   [
+    9.56,
+    84.2
+   ],
+   [
+    9.82,
+    85.0
+   ],
+   [
+    10.07,
+    86.6
+   ],
+   [
+    10.32,
+    87.4
+   ],
+   [
+    10.57,
+    88.2
+   ],
+   [
+    10.82,
+    89.0
+   ],
+   [
+    11.07,
+    89.8
+   ],
+   [
+    11.32,
+    91.4
+   ],
+   [
+    11.58,
+    92.2
+   ],
+   [
+    11.83,
+    93.0
+   ],
+   [
+    12.08,
+    93.8
+   ],
+   [
+    11.51,
+    94.6
+   ],
+   [
+    11.76,
+    94.6
+   ],
+   [
+    12.02,
+    94.6
+   ],
+   [
+    12.27,
+    94.6
+   ],
+   [
+    12.52,
+    99.0
+   ],
+   [
+    12.77,
+    99.8
+   ],
+   [
+    13.03,
+    101.4
+   ],
+   [
+    13.28,
+    102.2
+   ],
+   [
+    13.53,
+    103.0
+   ],
+   [
+    13.78,
+    103.8
+   ],
+   [
+    14.03,
+    105.4
+   ],
+   [
+    14.28,
+    106.2
+   ],
+   [
+    14.54,
+    107.0
+   ],
+   [
+    14.79,
+    107.8
+   ],
+   [
+    15.04,
+    109.4
+   ],
+   [
+    15.29,
+    110.0
+   ],
+   [
+    15.54,
+    110.0
+   ],
+   [
+    15.8,
+    110.0
+   ],
+   [
+    16.05,
+    110.0
+   ],
+   [
+    16.3,
+    110.0
+   ],
+   [
+    16.55,
+    110.0
+   ],
+   [
+    16.8,
+    110.0
+   ],
+   [
+    17.05,
+    110.0
+   ],
+   [
+    17.31,
+    110.0
+   ],
+   [
+    17.56,
+    110.0
+   ],
+   [
+    17.81,
+    110.0
+   ],
+   [
+    18.06,
+    110.0
+   ],
+   [
+    18.31,
+    110.0
+   ],
+   [
+    18.56,
+    110.0
+   ],
+   [
+    18.81,
+    110.0
+   ],
+   [
+    19.07,
+    110.0
+   ],
+   [
+    19.32,
+    110.0
+   ],
+   [
+    19.57,
+    110.0
+   ],
+   [
+    19.82,
+    110.0
+   ],
+   [
+    20.07,
+    110.0
+   ],
+   [
+    20.32,
+    110.0
+   ],
+   [
+    20.58,
+    110.0
+   ],
+   [
+    20.83,
+    110.0
+   ],
+   [
+    21.08,
+    110.0
+   ],
+   [
+    21.33,
+    110.0
+   ],
+   [
+    21.58,
+    110.0
+   ],
+   [
+    21.84,
+    110.0
+   ],
+   [
+    22.09,
+    110.0
+   ],
+   [
+    22.34,
+    110.0
+   ],
+   [
+    22.59,
+    110.0
+   ],
+   [
+    22.84,
+    110.0
+   ],
+   [
+    23.1,
+    110.0
+   ],
+   [
+    23.35,
+    110.0
+   ],
+   [
+    23.6,
+    110.0
+   ],
+   [
+    23.85,
+    110.0
+   ],
+   [
+    24.1,
+    110.0
+   ],
+   [
+    24.35,
+    110.0
+   ],
+   [
+    24.61,
+    110.0
+   ],
+   [
+    24.86,
+    110.0
+   ],
+   [
+    25.11,
+    110.0
+   ],
+   [
+    25.36,
+    110.0
+   ],
+   [
+    25.61,
+    110.0
+   ],
+   [
+    25.86,
+    110.0
+   ],
+   [
+    26.11,
+    110.0
+   ],
+   [
+    26.37,
+    110.0
+   ],
+   [
+    26.62,
+    110.0
+   ],
+   [
+    26.87,
+    110.0
+   ],
+   [
+    27.12,
+    110.0
+   ],
+   [
+    27.37,
+    110.0
+   ],
+   [
+    27.62,
+    110.0
+   ],
+   [
+    27.87,
+    110.0
+   ],
+   [
+    28.12,
+    110.0
+   ],
+   [
+    28.38,
+    110.0
+   ],
+   [
+    28.63,
+    110.0
+   ],
+   [
+    28.88,
+    110.0
+   ],
+   [
+    29.13,
+    110.0
+   ],
+   [
+    29.39,
+    110.0
+   ],
+   [
+    29.66,
+    110.0
+   ],
+   [
+    29.92,
+    110.0
+   ],
+   [
+    30.17,
+    110.0
+   ],
+   [
+    30.43,
+    110.0
+   ],
+   [
+    30.68,
+    110.0
+   ],
+   [
+    30.94,
+    110.0
+   ],
+   [
+    31.19,
+    110.0
+   ],
+   [
+    31.44,
+    110.0
+   ],
+   [
+    31.69,
+    110.0
+   ],
+   [
+    31.94,
+    110.0
+   ],
+   [
+    32.19,
+    110.0
+   ],
+   [
+    32.44,
+    110.0
+   ],
+   [
+    32.7,
+    110.0
+   ],
+   [
+    32.95,
+    110.0
+   ],
+   [
+    33.2,
+    110.0
+   ],
+   [
+    33.45,
+    110.0
+   ],
+   [
+    33.7,
+    110.0
+   ],
+   [
+    33.95,
+    110.0
+   ],
+   [
+    34.2,
+    110.0
+   ],
+   [
+    34.45,
+    110.0
+   ],
+   [
+    34.7,
+    110.0
+   ],
+   [
+    34.95,
+    110.0
+   ],
+   [
+    35.21,
+    110.0
+   ],
+   [
+    35.46,
+    110.0
+   ],
+   [
+    35.71,
+    110.0
+   ],
+   [
+    35.96,
+    110.0
+   ],
+   [
+    36.21,
+    110.0
+   ],
+   [
+    36.46,
+    110.0
+   ],
+   [
+    36.71,
+    110.0
+   ],
+   [
+    36.97,
+    110.0
+   ],
+   [
+    37.22,
+    110.0
+   ],
+   [
+    37.47,
+    110.0
+   ],
+   [
+    37.72,
+    110.0
+   ]
+  ],
+  "detect_t": 1.41,
+  "mitigate_t": null
+ },
+ "availability": {
+  "hmi_polls": 76,
+  "hmi_failed": 0,
+  "hmi_success_pct": 100.0
+ },
+ "evidence": {
+  "alerts": [
+   {
+    "ts": 1796838011.669481,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0008,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838010.64404,
+    "last_pkt_ts": 1796838011.6502717,
+    "latency_ms": 19.21,
+    "tier": null
+   },
+   {
+    "ts": 1796838011.8628194,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0008,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838010.8407912,
+    "last_pkt_ts": 1796838011.8524957,
+    "latency_ms": 10.32,
+    "tier": null
+   },
+   {
+    "ts": 1796838012.060563,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0007,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838011.0512576,
+    "last_pkt_ts": 1796838012.0531394,
+    "latency_ms": 7.42,
+    "tier": null
+   },
+   {
+    "ts": 1796838012.4659953,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0008,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838011.4489272,
+    "last_pkt_ts": 1796838012.454398,
+    "latency_ms": 11.6,
+    "tier": null
+   },
+   {
+    "ts": 1796838012.664025,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0008,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838011.670489,
+    "last_pkt_ts": 1796838012.6548884,
+    "latency_ms": 9.14,
+    "tier": null
+   },
+   {
+    "ts": 1796838012.8653157,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0007,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838011.8635082,
+    "last_pkt_ts": 1796838012.8557808,
+    "latency_ms": 9.53,
+    "tier": null
+   },
+   {
+    "ts": 1796838013.2619865,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0008,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838012.2502198,
+    "last_pkt_ts": 1796838013.2532368,
+    "latency_ms": 8.75,
+    "tier": null
+   },
+   {
+    "ts": 1796838013.464237,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0008,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838012.46727,
+    "last_pkt_ts": 1796838013.455933,
+    "latency_ms": 8.3,
+    "tier": null
+   },
+   {
+    "ts": 1796838013.6618233,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0007,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838012.6648183,
+    "last_pkt_ts": 1796838013.6566222,
+    "latency_ms": 5.2,
+    "tier": null
+   },
+   {
+    "ts": 1796838014.0620775,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0008,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838013.0513277,
+    "last_pkt_ts": 1796838014.0536163,
+    "latency_ms": 8.46,
+    "tier": null
+   },
+   {
+    "ts": 1796838014.2637823,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0008,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838013.2635317,
+    "last_pkt_ts": 1796838014.2563524,
+    "latency_ms": 7.43,
+    "tier": null
+   },
+   {
+    "ts": 1796838014.4640374,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "unauthorized_write",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0007,
+     "unauthorized_write": 0.9992,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838013.464855,
+    "last_pkt_ts": 1796838014.4591234,
+    "latency_ms": 4.91,
+    "tier": null
+   }
+  ],
+  "other_alerts": []
+ },
+ "summary": [
+  "At 17:40:10 host 10.0.0.66 launched a 30-second write attack against the pump-station PLC (10.0.0.20) while the system was in mode: Defence OFF (detect and alert only).",
+  "The AI sensor (Hybrid CNN + Transformer) raised its first alert 1.41 s after the attack started, classifying it as unauthorized write with 100 % confidence. Before containment it raised 108 alerts, 100 % of them with the correct class (unauthorized write). Mean model latency 7.9 ms per window.",
+  "Defence was OFF, so no OpenFlow rule was installed: the attacker's commands reached the PLC.",
+  "Physical impact: line pressure reached 110.0 % of MAOP (77.0 bar) and stayed above MAOP for 24.7 s: in a real pipeline this is a rupture and petrol-spill risk.",
+  "The operator HMI completed 100.0 % of its 76 polls during the incident, so legitimate operations continued."
+ ],
+ "recommendations": [
+  "Switch defence ON: in this run the attack was detected but nothing stopped it.",
+  "Restrict Modbus write function codes (FC5/6/15/16) to the engineering workstation only, enforced at the switch.",
+  "Add an independent mechanical / safety-instrumented high-pressure trip (pressure relief + SIS) that network commands cannot override.",
+  "Alarm on any change of the high-pressure trip setpoint or the manual-override coil.",
+  "Review the source host 10.0.0.66: how did an unknown device join the control network? Check switch-port security / NAC."
+ ]
+}
