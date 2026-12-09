@@ -1,59 +1,80 @@
-# OT-Shield — 5-Minute Viva Demo Script & Q&A
+# OT-Shield - 5-minute demo script and likely viva questions
 
-## 5-Minute Live Demo Flow
+## Before the viva (10 min)
 
-1. **[0:00–0:45] Normal Plant Operation**
-   - Launch `bash scripts/demo.sh` (or show running `tmux` panes + Streamlit dashboard at `http://localhost:8501`).
-   - Point out the water tank oscillating smoothly between `low_sp=30%` and `high_sp=70%`, pump toggling in `AUTO` mode, and `HMI` polling cleanly with 0 alerts.
+```bash
+# In WSL as root (or a VM with sudo), from the repo root
+sudo bash scripts/demo.sh            # MODE=ALERT_ONLY first - see step 2
+```
+Open http://localhost:8501 in the Windows browser. Keep `reports/results.md`, `reports/e2e.md`,
+`reports/cls_attention.png` and `reports/training/live_hybrid.png` open in tabs.
+Have the backup screen recording ready in case the live demo fails.
 
-2. **[0:45–2:00] Attack with Defence OFF (Overflow)**
-   - Pause/stop the sensor pane (or run in `ALERT_ONLY` mode).
-   - From the Mininet CLI: `attacker PYTHONPATH=. .venv/bin/python -m otshield.attacks.write --duration 25 &`
-   - Show the tank level climbing past `70%`, breaching the red `100%` line, and triggering `OVERFLOW` on the dashboard KPI & PLC log.
+## Demo flow (5 min)
 
-3. **[2:00–2:30] Reset & Enable OT-Shield**
-   - Reset plant: `touch /tmp/otshield/reset_plc.flag` (or restart clean) and start the live sensor in `OTSHIELD` mode.
-   - Show tank back at ~50% in `AUTO` mode.
+1. **0:00-0:45 Normal plant.** Dashboard: tank cycling between 30 % and 70 %, pump toggling in AUTO,
+   no alerts. "The HMI polls every 500 ms and occasionally writes new setpoints - legitimate writes."
 
-4. **[2:30–3:45] Attack with Defence ON (Detect + Mitigate + No Overflow)**
-   - Run write attack again: `attacker PYTHONPATH=. .venv/bin/python -m otshield.attacks.write --duration 30 &`
-   - Point out the dashboard: alert fires (`unauthorized_write`, `p >= 0.8`), **Tier 2** steers attacker traffic to the Modbus scrubber (or Tier 3 isolates if fallback), **Blocked Writes** counter increments, HMI polls stay green, and **tank level stays safe (no overflow)**.
-   - Show `sudo ovs-ofctl -O OpenFlow13 dump-flows s1` in terminal, then demonstrate the dashboard **Release** button.
+2. **0:45-1:45 Attack with defence OFF.** Start with `MODE=ALERT_ONLY bash scripts/demo.sh`.
+   In the Mininet pane: `attacker bash scripts/attack.sh write 25 &`.
+   The sensor still raises `unauthorized_write` alerts within ~1 s, but nothing acts:
+   manual mode ON, pump forced ON, level climbs past the red 100 % line -> OVERFLOW.
+   "Detection alone is not protection."
 
-5. **[3:45–5:00] Offline Results & Attention Figure**
-   - Show `reports/results.md` (RF vs CNN-only vs Transformer-only vs Hybrid) and `reports/e2e.md` (`ALERT_ONLY` overflows vs `OTSHIELD` 0 overflows).
-   - Show `reports/cls_attention.png` highlighting how `[CLS]` attention focuses on malicious write function codes (`FC5`, `FC6`).
+3. **1:45-2:15 Reset, defence ON.** `sudo bash scripts/demo.sh` (OTSHIELD is the default mode).
 
----
+4. **2:15-3:30 Attack with defence ON.** `attacker bash scripts/attack.sh write 30 &`.
+   - Alert in ~0.5 s, TIER2 within ~1 s: OpenFlow steers the attacker to the scrubber.
+   - "Blocked Writes" counter rises: every FC5/FC6 now gets exception 0x01, reads still work.
+   - HMI restores the last-known-good setpoints; tank returns to normal, **no overflow**.
+   - Show the flows: `mininet> sh ovs-ofctl -O OpenFlow13 dump-flows s1` (priority=150, cookie = attacker IP).
+   - Then the flood: `attacker bash scripts/attack.sh flood 20 &` -> TIER3 isolation in ~0.3 s,
+     HMI keeps polling. Click **Release 10.0.0.66** to show the operator stays in control.
 
-## 10 Likely Examiner Questions (2-Line Answers)
+5. **3:30-5:00 Results.** `reports/e2e.md`: ALERT_ONLY 3/3 overflows vs OTSHIELD 0/3, 0 false
+   mitigations in 10 min of benign traffic. `reports/results.md`: 4-model table.
+   `cls_attention.png`: [CLS] attention on a write window.
 
-1. **Why CNN + Transformer instead of just RandomForest or a single CNN/RNN?**
-   The 1D CNN learns local byte-level structure inside each Modbus ADU (function codes, payload patterns) without manual byte offsets, while the Transformer models temporal patterns across 32-ADU windows (bursts, scans, command sequences). Together they capture both payload anomalies and sequence timing.
+Reset the tank at any time: `mininet> sh touch /tmp/otshield/reset_plc.flag`.
 
-2. **Why SDN / OpenFlow instead of blocking at the PLC host firewall (`iptables`)?**
-   Legacy PLCs run closed proprietary firmware where you cannot install host firewalls or IDS agents. SDN enforces network-level isolation or traffic steering transparently at the switch (`s1`) without modifying the PLC.
+## Likely questions (2-line answers)
 
-3. **Why not a traditional IT firewall?**
-   Traditional L3/L4 firewalls only filter IPs and TCP port 502, so they cannot distinguish an unauthorized `FC5/FC6` coil/register write from a legitimate `FC3` read or authorized HMI poll. OT-Shield inspects L7 Modbus semantics and sequence context before actuating L2/L3/L4 OpenFlow rules.
+1. **Why CNN + Transformer?** The CNN reads raw bytes inside each Modbus packet (function code,
+   addresses, values) without hand-written parsers; the Transformer reads the order and timing of 32
+   packets (bursts, sweeps, write sequences). The ablation table shows what each part contributes.
 
-4. **How did you prevent data leakage in your ML pipeline?**
-   We strip/exclude IPs, MACs, ports, and zero out MBAP Transaction ID bytes `0-1` so the model cannot memorize host identities or counter artifacts. We also split train, validation, and test strictly by capture file (`run3.pcap` is completely unseen), never by random windows.
+2. **Your Random Forest scored 1.000 - why not just use it?** On this clean testbed, simple
+   statistics are enough, and I report that honestly. The Hybrid is ~6x faster per window on CPU
+   (2.2 ms vs 12.5 ms) and learns from raw bytes, so it does not depend on hand-made features when
+   attacks change; proving that needs harder, cross-dataset data (future work).
 
-5. **How do you prevent false positives from breaking plant operations?**
-   Critical control assets like the HMI (`10.0.0.10`) are allowlisted to a maximum of `TIER1` (alert only, never blocked). A 2-second per-host debounce and confidence thresholds (`p >= 0.8` or 3 consecutive recon alerts) prevent transient bursts from triggering isolation.
+3. **Why SDN instead of a firewall on the PLC?** Legacy PLCs cannot run agents or host firewalls.
+   OpenFlow acts at the switch, transparently, in under a second, and can do more than drop:
+   it can redirect a suspect to the scrubber.
 
-6. **Why push flows directly with `ovs-ofctl` instead of writing a Ryu/os-ken controller app?**
-   `ovs-ofctl` communicates directly with the OpenFlow 1.3 switch (`fail-mode secure`) with sub-millisecond deterministic rules and zero controller-framework overhead for the MVP. Migrating the same rule templates to an `os-ken` controller app is straightforward future work.
+4. **Why not a normal IT firewall?** It only sees IP and TCP/502, so it cannot tell a legitimate
+   FC3 read from a malicious FC6 write. OT-Shield decides on Modbus semantics and sequence context.
 
-7. **How would this scale to a real industrial plant?**
-   In a real substation/plant, a SPAN/TAP port mirrors traffic to an out-of-band sensor appliance running batched CPU/ONNX inference (`~few ms` per window), while OpenFlow rules target edge switches closest to compromised field zones. Read-only / safety PLCs remain allowlisted so safety loops are never interrupted.
+5. **How did you avoid data leakage?** No IPs, MACs, ports or transaction IDs as features (MBAP
+   bytes 0-1 zeroed), and train/val/test are split by capture file: run3 is never seen in training.
 
-8. **What happens if Modbus/TCP is encrypted (Modbus/TCP Security over TLS)?**
-   With TLS, deep-packet byte features from the CNN are unavailable unless the sensor terminates TLS or receives decrypted metadata from a gateway/proxy. However, our Transformer timing/length/TCP-flag features still operate on encrypted flow metadata, and TLS termination at the scrubber/gateway can restore full visibility.
+6. **What about false positives?** 10 minutes of benign traffic, including legitimate setpoint
+   writes, gave 0 alerts. And by design the HMI is capped at TIER1 and low-confidence alerts only
+   log, so a false alarm cannot cut off operators.
 
-9. **What are the main limitations of your dataset?**
-   Our testbed captures come from a clean simulated Mininet water-tank plant where traffic is less noisy than a multi-vendor factory floor, which can yield near-1.00 F1 scores on synthetic splits. We partially mitigate this by combining Coimbra ICS PCAPs (`ICS_PCAPS`) and holding out an entirely separate capture file (`run3.pcap`).
+7. **Why did blocking need an "HMI restore"?** The attacker's first write lands before any
+   detector can see 32 packets. Blocking stops further writes, but the pump is already forced on.
+   Restoring last-known-good setpoints is the incident-response step; without it, even a perfect
+   block would overflow.
 
-10. **What is your planned future work?**
-    Wrapping OpenFlow actuation inside an `os-ken` SDN controller, cross-dataset evaluation on CIC Modbus 2023 / Edge-IIoTset / TU Wien, detecting replay and MITM attacks, ONNX export with confidence calibration, and offloading Modbus parsing directly to a P4 programmable switch.
+8. **Why ovs-ofctl instead of a controller app?** Fewer moving parts for the MVP and the same
+   OpenFlow 1.3 rules a controller would push. Moving them into an os-ken app is future work.
+
+9. **Encrypted Modbus (Modbus/TCP Security, TLS)?** Byte features disappear; the timing, length
+   and flag features remain (that is roughly the Transformer-only ablation), or the scrubber could
+   terminate TLS as a gateway.
+
+10. **Limitations?** Clean simulated traffic (hence near-perfect scores); one plant, one attacker;
+    the flood did not degrade HMI polling even unmitigated, so availability impact is not shown;
+    Coimbra data covers only floods. Future work: os-ken controller, CIC Modbus 2023 /
+    Edge-IIoTset / TU Wien cross-dataset tests, replay/MITM attacks, calibration + ONNX, P4 parsing.

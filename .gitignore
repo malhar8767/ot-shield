@@ -25,3 +25,7 @@ models/*.pkl
 .vscode/
 .idea/
 Thumbs.db
+
+# Large e2e alert log (kept locally)
+reports/e2e_logs/alerts.jsonl
+reports/training/cm_*_ep*.png
