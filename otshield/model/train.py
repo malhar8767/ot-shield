@@ -9,11 +9,12 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
-from sklearn.metrics import f1_score
+from sklearn.metrics import confusion_matrix, f1_score
 from torch.utils.data import DataLoader, TensorDataset
 
 from otshield.config import CLASSES, REPO_ROOT, load_config
 from otshield.model.hybrid import OTShieldModel
+from otshield.model.live_plot import plot_training_state, text_confusion
 
 
 def encode_fcs(x_fc: np.ndarray, fc_vocab: dict[str, int]) -> np.ndarray:
@@ -62,7 +63,7 @@ def compute_class_weights(y: np.ndarray, num_classes: int) -> torch.Tensor:
     return torch.tensor(weights, dtype=torch.float32)
 
 
-def eval_macro_f1(model: nn.Module, loader: DataLoader, device: torch.device) -> float:
+def eval_predictions(model: nn.Module, loader: DataLoader, device: torch.device) -> tuple[list[int], list[int]]:
     model.eval()
     preds: list[int] = []
     targets: list[int] = []
@@ -71,6 +72,11 @@ def eval_macro_f1(model: nn.Module, loader: DataLoader, device: torch.device) ->
             logits = model(xb.to(device), xn.to(device), xf.to(device))
             preds.extend(logits.argmax(dim=-1).cpu().tolist())
             targets.extend(y.tolist())
+    return targets, preds
+
+
+def eval_macro_f1(model: nn.Module, loader: DataLoader, device: torch.device) -> float:
+    targets, preds = eval_predictions(model, loader, device)
     return float(f1_score(targets, preds, average="macro", zero_division=0))
 
 
@@ -111,6 +117,9 @@ def train_variant(
     best_f1 = -1.0
     best_state = None
     no_improve = 0
+    history: list[dict] = []
+    plot_dir = REPO_ROOT / "reports" / "training"
+    labels = list(range(len(meta["classes"])))
 
     for epoch in range(1, epochs + 1):
         model.train()
@@ -126,8 +135,15 @@ def train_variant(
             total_loss += float(loss.item())
             n_batches += 1
 
-        val_f1 = eval_macro_f1(model, val_loader, device) if val_loader is not None else eval_macro_f1(model, train_loader, device)
-        print(f"[{variant}] epoch={epoch:02d}/{epochs} loss={total_loss/max(1, n_batches):.4f} val_macro_f1={val_f1:.4f}")
+        targets, preds = eval_predictions(model, val_loader if val_loader is not None else train_loader, device)
+        present = sorted(set(targets))  # macro-F1 over the classes present in the validation files
+        val_f1 = float(f1_score(targets, preds, labels=present, average="macro", zero_division=0))
+        cm = confusion_matrix(targets, preds, labels=labels)
+        history.append({"epoch": epoch, "loss": total_loss / max(1, n_batches), "val_f1": val_f1})
+        print(f"[{variant}] epoch={epoch:02d}/{epochs} loss={history[-1]['loss']:.4f} val_macro_f1={val_f1:.4f}")
+        print(text_confusion(cm, meta["classes"]), flush=True)
+        live = plot_training_state(variant, cm, meta["classes"], history, plot_dir)
+        print(f"[{variant}] live plot -> {live}", flush=True)
 
         if val_f1 > best_f1:
             best_f1 = val_f1

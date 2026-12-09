@@ -62,6 +62,10 @@ def build_and_start_topology(cfg: dict[str, Any] | None = None):
 
     net.start()
 
+    # Disable TX checksum offload so OVS set_field rewrites (TIER2 steering) yield valid TCP checksums
+    for host in host_objs.values():
+        host.cmd(f"ethtool -K {host.defaultIntf().name} tx off >/dev/null 2>&1 || true")
+
     # Clear IP from ids_tap explicitly so it acts purely as a passive mirror sink
     ids_tap = host_objs["ids_tap"]
     ids_tap.cmd(f"ip addr flush dev {ids_tap.defaultIntf().name}")

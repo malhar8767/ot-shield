@@ -59,7 +59,7 @@ def run_collection(fast: bool = False) -> None:
             time.sleep(1.0)
 
             try:
-                benign_wait = initial_benign if run_idx == 1 else gap_benign
+                benign_wait = initial_benign if run_idx == 1 else 3 * gap_benign
                 print(f"[run{run_idx}] Benign baseline ({benign_wait:.0f}s)...")
                 time.sleep(benign_wait)
 
@@ -81,6 +81,9 @@ def run_collection(fast: bool = False) -> None:
                 tcpdump.wait(timeout=5)
                 print(f"=== Saved {pcap_path} ({pcap_path.stat().st_size} bytes) ===")
     finally:
+        if paths["attack_log"].exists():
+            # Keep ground-truth labels next to the captures (/tmp is wiped on reboot)
+            (out_dir / "attack_log.jsonl").write_bytes(paths["attack_log"].read_bytes())
         stop_plant_processes(net)
         net.stop()
         subprocess.run(["mn", "-c"], check=False)

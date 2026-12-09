@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from otshield.config import CLASSES, REPO_ROOT, get_runtime_paths, load_config
-from otshield.data.label import label_for_coimbra_path, label_testbed_adus, load_attack_log
+from otshield.data.label import label_coimbra_adus, label_for_coimbra_path, label_testbed_adus, load_attack_log
 from otshield.data.parse import read_pcap_adus
 from otshield.data.windows import build_windows
 
@@ -84,8 +84,7 @@ def prepare_all(
             if f in testbed_files:
                 labels = label_testbed_adus(adus, attack_entries)
             else:
-                co_lbl = label_for_coimbra_path(f) or "benign"
-                labels = [co_lbl] * len(adus)
+                labels = label_coimbra_adus(adus, f)
             ds = build_windows(
                 adus,
                 labels,
@@ -122,7 +121,7 @@ def main() -> None:
     parser.add_argument("--testbed-dir", type=Path, default=REPO_ROOT / "data" / "raw" / "testbed")
     parser.add_argument("--coimbra-dir", type=Path, default=REPO_ROOT / "data" / "raw" / "coimbra")
     parser.add_argument("--out-dir", type=Path, default=REPO_ROOT / "data" / "processed")
-    parser.add_argument("--attack-log", type=Path, default=paths["attack_log"])
+    parser.add_argument("--attack-log", type=Path, default=REPO_ROOT / "data" / "raw" / "testbed" / "attack_log.jsonl")
     args = parser.parse_args()
     prepare_all(args.testbed_dir, args.coimbra_dir, args.out_dir, args.attack_log)
 
