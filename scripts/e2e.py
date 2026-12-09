@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import time
+from collections import Counter
 
 import numpy as np
 
@@ -73,7 +74,10 @@ def run_attack(attacker, mod, plc_ip, attack_sec, paths, attacker_ip):
         "max_level": max_level,
         "overflow": max_level > 100.0,
         "hmi_fail": 100.0 * fail / tot,
-        "pred": alerts[0]["cls"] if alerts else "-",
+        # class that triggered the enforcing mitigation; without one (ALERT_ONLY), the majority in the first second
+        "pred": mits[0]["reason"].split()[0] if mits else (
+            Counter(a["cls"] for a in alerts if a["ts"] - alerts[0]["ts"] < 1).most_common(1)[0][0] if alerts else "-"
+        ),
     }
 
 

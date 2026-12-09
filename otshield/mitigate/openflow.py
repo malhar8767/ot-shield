@@ -72,14 +72,16 @@ def tier1_watch(ip: str, reason: str = "") -> None:
     _log("TIER1", ip, reason=reason)
 
 
-def release(ip: str) -> None:
+def release(ip: str, log: bool = True) -> None:
+    """Remove all flows for `ip`. log=False for internal tier changes (a logged RELEASE resets the sensor's policy state)."""
     topo = _topo()
     _ofctl("del-flows", topo["switch"], f"cookie={cookie_for(ip)}/-1")
     path = get_runtime_paths()["scrubber_map"]
     smap = read_json(path, {}) or {}
     if smap.pop(ip, None) is not None:
         atomic_write_json(path, smap)
-    _log("RELEASE", ip)
+    if log:
+        _log("RELEASE", ip)
 
 
 def release_all() -> None:

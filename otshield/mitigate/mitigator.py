@@ -48,7 +48,7 @@ class Mitigator:
                 openflow.tier2_steer(ip, reason)
             elif tier == TIER3:
                 if self.engine.cfg.mode == "OTSHIELD":
-                    openflow.release(ip)  # drop any TIER2 steering first, then isolate
+                    openflow.release(ip, log=False)  # drop any TIER2 steering first, then isolate
                 openflow.tier3_isolate(ip, reason)
             if tier >= TIER2 and alert["cls"] == "unauthorized_write":
                 # Incident response: ask the operator HMI to restore last-known-good setpoints/mode.

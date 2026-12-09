@@ -87,7 +87,11 @@ class Sensor:
     # -- worker ------------------------------------------------------------------
     def _process(self, pkt) -> None:
         from scapy.layers.inet import IP, TCP
+        from scapy.layers.l2 import Ether
 
+        if IP not in pkt:
+            # The OVS mirror port has no link type scapy can guess -> decode the raw frame as Ethernet
+            pkt = Ether(bytes(pkt))
         if IP not in pkt or TCP not in pkt:
             return
         ip, tcp = pkt[IP], pkt[TCP]
