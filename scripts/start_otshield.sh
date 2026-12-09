@@ -10,5 +10,5 @@ modprobe openvswitch 2>/dev/null || true
 mn -c >/dev/null 2>&1 || true
 
 cd "$REPO_DIR"
-echo "[OT-Shield] starting testbed, sensor and dashboard (browser opens in ~20 s)..."
+echo "[OT-Shield] starting testbed, sensor and demo UI (browser opens http://localhost:8080 in ~20 s)..."
 PYTHONPATH=. "$PY" -u scripts/run_all.py 2>&1 | grep --line-buffered -v -E '^\*\*\*|^(s1|c0|h[0-9]) ?$'

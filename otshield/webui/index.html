@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OT-Shield Live Demo</title>
+<style>
+:root {
+  --bg: #0b1220; --panel: #111a2e; --panel-2: #16223b; --line: #24324f;
+  --ink: #e8eefc; --ink-2: #9aa8c7; --ink-3: #6b7a9c;
+  --blue: #338ced; --water: #2f8fe8; --water-2: #1d6fc4;
+  --green: #22c55e; --amber: #f2a600; --orange: #f47230; --red: #ec4647;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+button { font: inherit; cursor: pointer; }
+.wrap { max-width: 1600px; margin: 0 auto; padding: 16px; }
+
+/* header */
+header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.brand h1 { font-size: 22px; margin: 0; letter-spacing: .3px; }
+.brand small { color: var(--ink-2); display: block; font-size: 13px; }
+.conn { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); }
+.dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.seg { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+.seg button { border: 0; background: transparent; color: var(--ink-2); padding: 8px 18px; border-radius: 999px; font-weight: 600; }
+.seg button.on-active { background: var(--green); color: #05210f; }
+.seg button.off-active { background: var(--red); color: #2a0606; }
+.btn-ghost { background: var(--panel); border: 1px solid var(--line); color: var(--ink); padding: 9px 16px; border-radius: 10px; }
+.btn-ghost:hover { border-color: var(--ink-3); }
+
+/* narrative banner */
+#story { border-radius: var(--radius); padding: 14px 18px; margin-bottom: 14px; font-size: 19px; font-weight: 600;
+  border: 1px solid var(--line); background: var(--panel); display: flex; gap: 12px; align-items: center; min-height: 58px; }
+#story .tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 6px; letter-spacing: .5px; white-space: nowrap; }
+#story.ok { border-color: #1f5b3a; } #story.ok .tag { background: var(--green); color: #05210f; }
+#story.warn { border-color: #6b4a07; background: #1e1a0e; } #story.warn .tag { background: var(--amber); color: #221800; }
+#story.act { border-color: #7a3a17; background: #20150f; } #story.act .tag { background: var(--orange); color: #2a1000; }
+#story.bad { border-color: #7d1f20; background: #241011; animation: pulse 1.2s infinite; } #story.bad .tag { background: var(--red); color: #fff; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(236,70,71,.18); } }
+
+/* layout */
+.grid { display: grid; grid-template-columns: 330px 1fr 380px; gap: 14px; }
+@media (max-width: 1250px) { .grid { grid-template-columns: 1fr 1fr; } .col-net { grid-column: 1 / -1; order: -1; } }
+@media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.card + .card { margin-top: 14px; }
+.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-2); margin: 0 0 10px; font-weight: 700; }
+
+/* plant */
+.tankbox { display: flex; gap: 14px; align-items: flex-end; }
+.lvl { font-size: 46px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.lvl.bad { color: var(--red); }
+.chips { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.chip { font-size: 13px; padding: 5px 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.chip b { font-weight: 700; }
+.chip.hot { border-color: var(--red); color: #ffc9c9; }
+#wave1, #wave2 { animation: wave 3s linear infinite; } #wave2 { animation-duration: 4.6s; opacity: .55; }
+@keyframes wave { from { transform: translateX(0); } to { transform: translateX(-120px); } }
+.spin { transform-origin: 0 0; animation: spin .6s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+
+/* network */
+#net { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+/* controls */
+.attacks { display: grid; gap: 10px; }
+.atk { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 12px;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--ink); }
+.atk:hover:not(:disabled) { border-color: var(--red); background: #24141a; }
+.atk:disabled { opacity: .45; cursor: not-allowed; }
+.atk .ico { font-size: 22px; width: 30px; text-align: center; }
+.atk b { display: block; font-size: 15px; } .atk span { color: var(--ink-2); font-size: 12.5px; }
+.running { margin-top: 10px; font-size: 13px; color: #ffd0b0; display: none; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kpi { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.kpi .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 12px; color: var(--ink-2); }
+.mit { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); margin-top: 8px; }
+.mit .t { font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+.mit button { margin-left: auto; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 12.5px; }
+.empty { color: var(--ink-3); font-size: 13px; }
+
+/* timeline */
+#timeline { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow-y: auto; }
+#timeline li { border-left: 3px solid var(--blue); padding: 6px 10px; margin-bottom: 6px; background: var(--panel-2);
+  border-radius: 0 8px 8px 0; font-size: 13.5px; }
+#timeline li time { color: var(--ink-3); font-size: 12px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+#timeline li.alert { border-color: var(--amber); } #timeline li.tier1 { border-color: var(--amber); }
+#timeline li.tier2 { border-color: var(--orange); } #timeline li.tier3, #timeline li.attack { border-color: var(--red); }
+#timeline li.release, #timeline li.good { border-color: var(--green); }
+footer { color: var(--ink-3); font-size: 12px; margin-top: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 32 7v11c0 9.5-6.4 16.4-15 19C8.4 34.4 2 27.5 2 18V7z" fill="#16223b" stroke="#338ced" stroke-width="2"/><path d="m10 19 5 5 9-10" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h1>OT-Shield</h1><small>AI intrusion detection + SDN defence for a Modbus water plant</small></div>
+    </div>
+    <div class="conn"><span id="conn-dot" class="dot"></span><span id="conn-txt">connecting…</span></div>
+    <div class="seg" role="group" aria-label="Defence">
+      <button id="def-on">Defence ON</button>
+      <button id="def-off">Defence OFF</button>
+    </div>
+    <button class="btn-ghost" id="reset">↺ Reset plant</button>
+  </header>
+
+  <div id="story" class="ok"><span class="tag">NORMAL</span><span id="story-txt">Connecting to OT-Shield…</span></div>
+
+  <div class="grid">
+    <!-- plant -->
+    <div class="col-plant">
+      <div class="card">
+        <h2>Water tank (physical process)</h2>
+        <div class="tankbox">
+          <svg id="tank" width="190" height="270" viewBox="0 0 190 270" role="img" aria-label="Tank level">
+            <defs><clipPath id="tclip"><rect x="20" y="20" width="110" height="230" rx="10"/></clipPath>
+              <linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4aa3f5"/><stop offset="1" stop-color="#1d5fae"/></linearGradient></defs>
+            <rect x="20" y="20" width="110" height="230" rx="10" fill="#0d1628" stroke="#2c3d61" stroke-width="2"/>
+            <g clip-path="url(#tclip)">
+              <g id="water">
+                <rect id="water-body" x="0" y="140" width="260" height="200" fill="url(#wg)"/>
+                <path id="wave1" d="M0 140 q15 -6 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 v12 h-240z" fill="#5db0f7"/>
+                <path id="wave2" d="M0 141 q20 5 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 v12 h-240z" fill="#2f8fe8"/>
+              </g>
+            </g>
+            <line id="l100" x1="14" x2="136" stroke="#ec4647" stroke-width="2"/>
+            <text id="t100" x="138" font-size="11" fill="#ec4647" dominant-baseline="middle">100%</text>
+            <line id="lhi" x1="20" x2="130" stroke="#f2a600" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <text id="thi" x="138" font-size="11" fill="#f2a600" dominant-baseline="middle">high</text>
+            <line id="llo" x1="20" x2="130" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <text id="tlo" x="138" font-size="11" fill="#22c55e" dominant-baseline="middle">low</text>
+            <!-- pump -->
+            <path d="M75 4 V20" stroke="#2c3d61" stroke-width="6"/>
+            <g transform="translate(75 8)"><circle r="9" fill="#16223b" stroke="#2c3d61" stroke-width="2"/>
+              <g id="pump-rotor"><path d="M0-6V6M-6 0H6" stroke="#9aa8c7" stroke-width="2.5" stroke-linecap="round"/></g></g>
+          </svg>
+          <div>
+            <div class="lvl" id="lvl">--%</div>
+            <div style="color:var(--ink-2);font-size:13px;margin:4px 0 12px">tank level</div>
+            <div class="chips">
+              <div class="chip" id="chip-pump">Pump <b>–</b></div>
+              <div class="chip" id="chip-mode">Control <b>–</b></div>
+              <div class="chip" id="chip-sp">Setpoints <b>–</b></div>
+              <div class="chip" id="chip-ovf">Overflows <b>0</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Level, last 3 minutes</h2>
+        <svg id="chart" viewBox="0 0 300 130" width="100%" role="img" aria-label="Tank level history"></svg>
+      </div>
+    </div>
+
+    <!-- network -->
+    <div class="col-net">
+      <div class="card">
+        <h2>Industrial network (Mininet + Open vSwitch, OpenFlow 1.3)</h2>
+        <svg id="net" viewBox="0 0 640 450" role="img" aria-label="Network map"></svg>
+        <div class="legend">
+          <span><i style="background:#22c55e"></i>legitimate Modbus</span>
+          <span><i style="background:#ec4647"></i>attack traffic</span>
+          <span><i style="background:#f47230"></i>steered to scrubber (TIER 2)</span>
+          <span><i style="background:#338ced"></i>mirrored to AI sensor</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>What OT-Shield is doing</h2>
+        <ul id="timeline"></ul>
+      </div>
+    </div>
+
+    <!-- controls -->
+    <div class="col-ctl">
+      <div class="card">
+        <h2>Launch an attack (from 10.0.0.66)</h2>
+        <div class="attacks">
+          <button class="atk" data-cmd="attack_write"><span class="ico">💧</span><div><b>Unauthorized write</b><span>Forces the pump on and raises the high setpoint, which overflows the tank (30 s)</span></div></button>
+          <button class="atk" data-cmd="attack_flood"><span class="ico">🌊</span><div><b>Modbus flood (DoS)</b><span>Thousands of requests per second at the PLC (20 s)</span></div></button>
+          <button class="atk" data-cmd="attack_recon"><span class="ico">🔎</span><div><b>Reconnaissance scan</b><span>Sweeps unit IDs, registers and odd function codes (20 s)</span></div></button>
+        </div>
+        <div class="running" id="running"></div>
+      </div>
+      <div class="card">
+        <h2>Live results</h2>
+        <div class="kpis">
+          <div class="kpi"><div class="v" id="k-blocked">0</div><div class="l">attacker writes blocked</div></div>
+          <div class="kpi"><div class="v" id="k-lat">–</div><div class="l">detection latency</div></div>
+          <div class="kpi"><div class="v" id="k-hmi">–</div><div class="l">HMI polls succeeding</div></div>
+          <div class="kpi"><div class="v" id="k-win">0</div><div class="l">windows analysed by AI</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Active OpenFlow mitigations</h2>
+        <div id="mits"><div class="empty">None. All hosts forwarding normally.</div></div>
+      </div>
+    </div>
+  </div>
+  <footer>Hybrid CNN + Transformer classifies every 32 Modbus packets · tiered response pushed as OpenFlow rules · detailed analyst view: <a href="http://localhost:8501" style="color:var(--ink-2)">localhost:8501</a></footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+let S = null;
+
+// ---------------------------------------------------------------- commands
+async function send(cmd) {
+  try { await fetch(`/api/cmd/${cmd}`, { method: "POST" }); } catch (e) {}
+  poll();
+}
+$("def-on").onclick = () => send("mode_OTSHIELD");
+$("def-off").onclick = () => send("mode_ALERT_ONLY");
+$("reset").onclick = () => send("reset");
+document.querySelectorAll(".atk").forEach((b) => (b.onclick = () => send(b.dataset.cmd)));
+
+// ---------------------------------------------------------------- tank
+const TANK_TOP = 20, TANK_H = 230, MAXL = 110;
+const yOf = (lvl) => TANK_TOP + TANK_H * (1 - Math.max(0, Math.min(MAXL, lvl)) / MAXL);
+let shownLevel = 50;
+function drawTank() {
+  if (!S) return;
+  const p = S.plant;
+  shownLevel += (p.level - shownLevel) * 0.25;
+  const y = yOf(shownLevel);
+  $("water").setAttribute("transform", `translate(0 ${y - 140})`);
+  for (const [l, t, v] of [["l100", "t100", 100], ["lhi", "thi", p.high_sp], ["llo", "tlo", p.low_sp]]) {
+    const yy = yOf(v); $(l).setAttribute("y1", yy); $(l).setAttribute("y2", yy); $(t).setAttribute("y", yy);
+  }
+  $("thi").textContent = `high ${p.high_sp}`; $("tlo").textContent = `low ${p.low_sp}`;
+  requestAnimationFrame(drawTank);
+}
+
+// ---------------------------------------------------------------- chart
+function drawChart() {
+  const svg = $("chart"), h = S.history; svg.innerHTML = "";
+  const W = 300, H = 130, L = 26, T = 6, B = 16;
+  const sy = (v) => T + (H - T - B) * (1 - Math.min(MAXL, v) / MAXL);
+  const add = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+  for (const v of [0, 50, 100]) {
+    add("line", { x1: L, x2: W, y1: sy(v), y2: sy(v), stroke: v === 100 ? "#ec4647" : "#24324f", "stroke-width": 1, "stroke-dasharray": v === 100 ? "4 3" : "" });
+    add("text", { x: L - 4, y: sy(v), "font-size": 10, fill: "#6b7a9c", "text-anchor": "end", "dominant-baseline": "middle" }).textContent = v;
+  }
+  if (h.length < 2) return;
+  const t1 = h[h.length - 1][0], t0 = t1 - 180;
+  const sx = (t) => L + (W - L) * Math.max(0, (t - t0) / 180);
+  const pts = h.filter((r) => r[0] >= t0).map((r) => `${sx(r[0]).toFixed(1)},${sy(r[1]).toFixed(1)}`).join(" ");
+  add("polyline", { points: pts, fill: "none", stroke: "#4aa3f5", "stroke-width": 2, "stroke-linejoin": "round" });
+  add("text", { x: L, y: H - 3, "font-size": 10, fill: "#6b7a9c" }).textContent = "-3 min";
+  add("text", { x: W, y: H - 3, "font-size": 10, fill: "#6b7a9c", "text-anchor": "end" }).textContent = "now";
+}
+
+// ---------------------------------------------------------------- network
+const N = {
+  sw: { x: 320, y: 215, label: "OVS switch s1", sub: "OpenFlow 1.3" },
+  hmi: { x: 85, y: 95, label: "HMI", sub: "10.0.0.10 · operator", icon: "🖥️" },
+  eng: { x: 85, y: 335, label: "Eng. workstation", sub: "10.0.0.30", icon: "💻" },
+  plc: { x: 555, y: 215, label: "PLC (water tank)", sub: "10.0.0.20 · Modbus/TCP", icon: "🏭" },
+  scr: { x: 470, y: 375, label: "Modbus scrubber", sub: "10.0.0.50", icon: "🧹" },
+  atk: { x: 320, y: 45, label: "Attacker", sub: "10.0.0.66", icon: "💀" },
+  ids: { x: 150, y: 215, label: "AI sensor", sub: "CNN + Transformer", icon: "🧠" },
+};
+const net = $("net");
+const layerLinks = document.createElementNS(NS, "g"), layerDots = document.createElementNS(NS, "g"), layerNodes = document.createElementNS(NS, "g");
+net.append(layerLinks, layerDots, layerNodes);
+function mk(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || net).appendChild(e); return e; }
+const links = {};
+for (const k of ["hmi", "eng", "plc", "scr", "atk"]) links[k] = mk("line", { x1: N[k].x, y1: N[k].y, x2: N.sw.x, y2: N.sw.y, stroke: "#2c3d61", "stroke-width": 4, "stroke-linecap": "round" }, layerLinks);
+links.ids = mk("line", { x1: N.ids.x, y1: N.ids.y, x2: N.sw.x, y2: N.sw.y, stroke: "#338ced", "stroke-width": 2, "stroke-dasharray": "6 5", opacity: .7 }, layerLinks);
+const cut = mk("g", { opacity: 0 }, layerLinks);
+mk("circle", { cx: 320, cy: 130, r: 15, fill: "#241011", stroke: "#ec4647", "stroke-width": 2 }, cut);
+mk("path", { d: "M313 123 327 137M327 123 313 137", stroke: "#ec4647", "stroke-width": 3, "stroke-linecap": "round" }, cut);
+const nodeEls = {};
+for (const [k, n] of Object.entries(N)) {
+  const g = mk("g", { transform: `translate(${n.x} ${n.y})` }, layerNodes);
+  if (k === "sw") {
+    mk("rect", { x: -48, y: -26, width: 96, height: 52, rx: 10, fill: "#16223b", stroke: "#338ced", "stroke-width": 2 }, g);
+    mk("text", { y: -4, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#e8eefc" }, g).textContent = "s1";
+    mk("text", { y: 13, "text-anchor": "middle", "font-size": 10.5, fill: "#9aa8c7" }, g).textContent = "OpenFlow 1.3";
+  } else {
+    const ring = mk("circle", { r: 27, fill: "#16223b", stroke: "#2c3d61", "stroke-width": 3 }, g);
+    mk("text", { y: 1, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": 22 }, g).textContent = n.icon;
+    const below = k === "atk" ? -1 : 1;
+    mk("text", { y: below > 0 ? 44 : -36, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#e8eefc" }, g).textContent = n.label;
+    mk("text", { y: below > 0 ? 59 : 999, "text-anchor": "middle", "font-size": 11, fill: "#9aa8c7" }, g).textContent = n.sub;
+    const badge = mk("g", { transform: `translate(0 ${below > 0 ? -40 : 40})`, opacity: 0 }, g);
+    const bRect = mk("rect", { x: -44, y: -10, width: 88, height: 20, rx: 6, fill: "#f47230" }, badge);
+    const bTxt = mk("text", { "text-anchor": "middle", "dominant-baseline": "middle", "font-size": 11, "font-weight": 700, fill: "#1a0c03" }, badge);
+    nodeEls[k] = { ring, badge, bRect, bTxt };
+  }
+}
+if (N.atk) { nodeEls.atk.badge.setAttribute("transform", "translate(78 0)"); }
+
+// packet dots travelling along routes
+const P = (a, b) => [[N[a].x, N[a].y], [N[b].x, N[b].y]];
+const routes = {
+  hmi: [...P("hmi", "sw"), [N.plc.x, N.plc.y]],
+  eng: [...P("eng", "sw"), [N.plc.x, N.plc.y]],
+  atkPlc: [...P("atk", "sw"), [N.plc.x, N.plc.y]],
+  atkScr: [...P("atk", "sw"), [N.scr.x, N.scr.y]],
+  scrPlc: [...P("scr", "sw"), [N.plc.x, N.plc.y]],
+  atkCut: [[N.atk.x, N.atk.y], [320, 118]],
+  mirror: [...P("sw", "ids")],
+};
+function along(pts, t) {
+  const seg = []; let total = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); total += d; }
+  let s = t * total;
+  for (let i = 0; i < seg.length; i++) { if (s <= seg[i]) { const f = s / seg[i]; return [pts[i][0] + f * (pts[i + 1][0] - pts[i][0]), pts[i][1] + f * (pts[i + 1][1] - pts[i][1])]; } s -= seg[i]; }
+  return pts[pts.length - 1];
+}
+let dots = [];
+function spawn(route, color, r = 4.5, speed = 0.55) { dots.push({ route, color, t: 0, speed, el: mk("circle", { r, fill: color }, layerDots) }); }
+const rates = {};
+let lastFrame = performance.now(), acc = {};
+function flows() {
+  const f = { hmi: ["#22c55e", 2.2], eng: ["#22c55e", 2.2], mirror: ["#338ced", 1.5] };
+  if (!S || !S.controller) return {};
+  const tier = S.mitigations["10.0.0.66"];
+  if (S.attack) {
+    const heavy = S.attack === "flood" ? 14 : S.attack === "recon" ? 6 : 4;
+    if (tier === "TIER3") f.atkCut = ["#ec4647", heavy];
+    else if (tier === "TIER2") { f.atkScr = ["#f47230", heavy]; if (S.attack !== "write") f.scrPlc = ["#22c55e", 2]; }
+    else f.atkPlc = ["#ec4647", heavy];
+    f.mirror = ["#338ced", 4];
+  }
+  return f;
+}
+function animate(now) {
+  const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  const f = flows();
+  for (const [k, [color, rate]] of Object.entries(f)) {
+    acc[k] = (acc[k] || 0) + rate * dt;
+    while (acc[k] >= 1) { acc[k] -= 1; spawn(routes[k], color, k === "mirror" ? 3 : 4.5, k === "atkCut" ? 0.9 : 0.55); }
+  }
+  dots = dots.filter((d) => {
+    d.t += d.speed * dt;
+    if (d.t >= 1) { d.el.remove(); return false; }
+    const [x, y] = along(d.route, d.t); d.el.setAttribute("cx", x); d.el.setAttribute("cy", y); return true;
+  });
+  requestAnimationFrame(animate);
+}
+
+function paintNetwork() {
+  const tier = S.mitigations["10.0.0.66"];
+  const atk = nodeEls.atk;
+  const color = tier === "TIER3" ? "#ec4647" : tier === "TIER2" ? "#f47230" : tier === "TIER1" ? "#f2a600" : S.attack ? "#ec4647" : "#2c3d61";
+  atk.ring.setAttribute("stroke", color);
+  links.atk.setAttribute("stroke", tier === "TIER3" ? "#3a1a1f" : S.attack ? "#5a2328" : "#2c3d61");
+  links.atk.setAttribute("stroke-dasharray", tier === "TIER3" ? "3 7" : "");
+  cut.setAttribute("opacity", tier === "TIER3" ? 1 : 0);
+  links.scr.setAttribute("stroke", tier === "TIER2" ? "#7a3a17" : "#2c3d61");
+  if (tier) {
+    atk.badge.setAttribute("opacity", 1);
+    atk.bRect.setAttribute("fill", color);
+    atk.bTxt.textContent = tier === "TIER3" ? "ISOLATED" : tier === "TIER2" ? "SCRUBBED" : "WATCHED";
+  } else atk.badge.setAttribute("opacity", 0);
+  const scr = nodeEls.scr;
+  scr.ring.setAttribute("stroke", tier === "TIER2" ? "#f47230" : "#2c3d61");
+  scr.badge.setAttribute("opacity", tier === "TIER2" && S.kpi.blocked_writes ? 1 : 0);
+  scr.bRect.setAttribute("fill", "#f47230"); scr.bTxt.textContent = `${S.kpi.blocked_writes} blocked`;
+  nodeEls.plc.ring.setAttribute("stroke", S.plant.overflow ? "#ec4647" : "#2c3d61");
+  nodeEls.hmi.ring.setAttribute("stroke", "#22c55e");
+  nodeEls.ids.ring.setAttribute("stroke", S.recent_attack_traffic ? "#f2a600" : "#338ced");
+}
+
+// ---------------------------------------------------------------- story, panels
+function story() {
+  const el = $("story"), tag = el.querySelector(".tag"), txt = $("story-txt");
+  const tier = S.mitigations["10.0.0.66"], on = S.mode === "OTSHIELD";
+  let cls = "ok", t = "NORMAL", m = "Plant operating normally. The HMI polls the PLC every 500 ms and the AI sensor watches every Modbus packet.";
+  if (!S.controller) { cls = "warn"; t = "OFFLINE"; m = "OT-Shield controller is not running. Double-click 'Start OT-Shield' on the Desktop."; }
+  else if (S.plant.overflow) { cls = "bad"; t = "OVERFLOW"; m = `Tank overflowing at ${S.plant.level.toFixed(0)} %. The attacker forced the pump on${on ? "" : " and with defence OFF nothing stopped it"}. Press 'Reset plant'.`; }
+  else if (tier === "TIER3") { cls = "act"; t = "ISOLATED"; m = "Attacker isolated: OpenFlow drop rules discard all its packets at the switch. The HMI keeps polling normally."; }
+  else if (tier === "TIER2") { cls = "act"; t = "SCRUBBING"; m = `Attacker steered to the Modbus scrubber: ${S.kpi.blocked_writes} writes blocked, reads still answered. HMI restored the safe setpoints, so the tank is safe.`; }
+  else if (S.attack && !on) { cls = "bad"; t = "UNDEFENDED"; m = `${S.attack} attack in progress. The AI detects it, but defence is OFF, so nothing is blocked. Watch the tank.`; }
+  else if (S.attack) { cls = "warn"; t = "ATTACK"; m = `${S.attack} attack started. The AI sensor is classifying the traffic…`; }
+  else if (!on) { cls = "warn"; t = "DEFENCE OFF"; m = "Defence is OFF: attacks will be detected and logged but not blocked."; }
+  el.className = cls; tag.textContent = t; txt.textContent = m;
+}
+function panels() {
+  const p = S.plant;
+  $("conn-dot").className = "dot" + (S.controller ? " on" : "");
+  $("conn-txt").textContent = S.controller ? "live" : "offline";
+  $("def-on").className = S.mode === "OTSHIELD" ? "on-active" : "";
+  $("def-off").className = S.mode === "ALERT_ONLY" ? "off-active" : "";
+  $("lvl").textContent = `${p.level.toFixed(1)}%`; $("lvl").className = "lvl" + (p.level > 100 ? " bad" : "");
+  $("chip-pump").innerHTML = `Pump <b>${p.pump_on ? "ON" : "OFF"}</b>`;
+  $("chip-mode").innerHTML = `Control <b>${p.manual ? "MANUAL (forced)" : "AUTO"}</b>`; $("chip-mode").className = "chip" + (p.manual ? " hot" : "");
+  $("chip-sp").innerHTML = `Setpoints <b>${p.low_sp} / ${p.high_sp} %</b>`; $("chip-sp").className = "chip" + (p.high_sp > 90 ? " hot" : "");
+  $("chip-ovf").innerHTML = `Overflows <b>${p.overflow_count}</b>`; $("chip-ovf").className = "chip" + (p.overflow_count ? " hot" : "");
+  $("pump-rotor").setAttribute("class", p.pump_on ? "spin" : "");
+  const busy = !!S.attack || !S.controller;
+  document.querySelectorAll(".atk").forEach((b) => (b.disabled = busy));
+  $("running").style.display = S.attack ? "block" : "none";
+  $("running").textContent = S.attack ? `▶ ${S.attack} attack running, ${S.attack_left} s left` : "";
+  $("k-blocked").textContent = S.kpi.blocked_writes;
+  $("k-lat").textContent = S.kpi.latency_ms != null ? `${S.kpi.latency_ms} ms` : "–";
+  $("k-hmi").textContent = S.kpi.hmi_polls ? `${(100 - S.kpi.hmi_fail_pct).toFixed(1)} %` : "–";
+  $("k-win").textContent = S.kpi.windows.toLocaleString();
+  const names = { "10.0.0.66": "Attacker", "10.0.0.10": "HMI", "10.0.0.30": "Eng WS" };
+  const colors = { TIER1: "#f2a600", TIER2: "#f47230", TIER3: "#ec4647" };
+  const m = Object.entries(S.mitigations);
+  $("mits").innerHTML = m.length ? m.map(([ip, t]) =>
+    `<div class="mit"><span class="t" style="background:${colors[t]};color:#140a02">${t}</span><span>${names[ip] || ip} <span class="empty">${ip}</span></span><button data-ip="${ip}">Release</button></div>`).join("")
+    : '<div class="empty">None. All hosts forwarding normally.</div>';
+  $("mits").querySelectorAll("button").forEach((b) => (b.onclick = async () => { await fetch(`/api/release/${b.dataset.ip}`, { method: "POST" }); poll(); }));
+  const tl = $("timeline");
+  tl.innerHTML = S.events.slice().reverse().map((e) =>
+    `<li class="${e.kind}"><time>${new Date(e.ts * 1000).toLocaleTimeString()}</time>${e.text}</li>`).join("") || '<li class="good">Waiting for events…</li>';
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    S = await r.json();
+  } catch (e) { S = S ? { ...S, controller: false } : null; }
+  if (!S) return;
+  story(); panels(); paintNetwork(); drawChart();
+}
+poll(); setInterval(poll, 500);
+requestAnimationFrame(drawTank); requestAnimationFrame(animate);
+</script>
+</body>
+</html>

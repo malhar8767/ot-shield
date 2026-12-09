@@ -97,16 +97,25 @@ writes): **0 alerts, 0 false mitigations**. Sensor capture-to-alert latency ~10 
 ### One click (Windows + WSL)
 
 Double-click **Start OT-Shield** (Desktop shortcut, or `Start OT-Shield.bat` in this folder). It
-starts the Mininet plant, scrubber, live sensor and dashboard inside WSL and opens
-http://localhost:8501. Everything else is buttons in the dashboard sidebar:
+starts the Mininet plant, scrubber, live sensor and both UIs inside WSL and opens the **demo UI at
+http://localhost:8080**: animated tank, live network map (attack path, scrubber detour, isolated
+link), plain-English timeline and big buttons. The Streamlit analyst view (alert table, raw
+mitigations, scrubber log) stays available at http://localhost:8501.
 
 | Button | What happens |
 |---|---|
 | Defence ON / OFF | switches the sensor between OTSHIELD and ALERT_ONLY and resets the plant |
 | Unauthorized write / Modbus flood / Recon scan | launches that attack from the attacker host (10.0.0.66) |
-| Reset tank & release all blocks | level back to 50 %, auto mode, all OpenFlow mitigations removed |
-| Release <ip> | removes the mitigation for one host |
-| Stop OT-Shield | shuts everything down (or use `Stop OT-Shield.bat`) |
+| Reset plant | level back to 50 %, auto mode, all OpenFlow mitigations removed |
+| Release (per host) | removes the OpenFlow mitigation for that host |
+
+Suggested demo (about 3 minutes): Defence OFF -> Unauthorized write (tank overflows) -> Reset ->
+Defence ON -> Unauthorized write (TIER 2: writes blocked by the scrubber, tank stays safe) ->
+Modbus flood (TIER 3: attacker isolated, HMI keeps polling 100 %). Stop with `Stop OT-Shield.bat`.
+
+Everything shown is live: plant values come from the simulated PLC, alerts from the Hybrid model
+classifying mirrored packets, badges from the OpenFlow rules actually installed. The moving dots on
+the map are illustrative (route and attack state), not one dot per packet.
 
 Keep the black OT-Shield window open while demoing. Requires the one-time WSL setup below
 (`/opt/ot-shield` -> this folder, venv at `/opt/otshield-venv`).

@@ -16,7 +16,7 @@ import sys
 import time
 import urllib.request
 
-from otshield.config import REPO_ROOT, atomic_write_json, get_runtime_paths, load_config
+from otshield.config import REPO_ROOT, append_jsonl, atomic_write_json, get_runtime_paths, load_config
 from otshield.mitigate import openflow
 from otshield.testbed.topology import build_and_start_topology
 from scripts.run_testbed import start_plant_processes, stop_plant_processes
@@ -38,6 +38,7 @@ class Controller:
         self.mode = "OTSHIELD"
         self.sensor: subprocess.Popen | None = None
         self.dash: subprocess.Popen | None = None
+        self.webui: subprocess.Popen | None = None
         self.attack: subprocess.Popen | None = None
         self.attack_kind: str | None = None
         self.attack_until = 0.0
@@ -52,6 +53,10 @@ class Controller:
             "attack_until": self.attack_until if running else None,
             "last_event": self.last_event,
         })
+
+    def event(self, text: str, kind: str = "info") -> None:
+        self.last_event = text
+        append_jsonl(self.paths["dir"] / "events.jsonl", {"ts": time.time(), "kind": kind, "text": text})
 
     # -- processes ------------------------------------------------------------------
     def start_sensor(self) -> None:
@@ -84,10 +89,23 @@ class Controller:
                 break
             except OSError:
                 time.sleep(0.5)
-        log("dashboard ready: http://localhost:8501")
+        log("analyst dashboard ready: http://localhost:8501")
+
+    def start_webui(self) -> None:
+        self.webui = subprocess.Popen(
+            [PY, "-m", "otshield.webui.server", "--port", "8080"], cwd=str(REPO_ROOT), env=ENV,
+            stdout=open(self.paths["dir"] / "webui.log", "a"), stderr=subprocess.STDOUT,
+        )
+        for _ in range(40):
+            try:
+                urllib.request.urlopen("http://localhost:8080/api/state", timeout=1)
+                break
+            except OSError:
+                time.sleep(0.25)
+        log("DEMO UI ready: http://localhost:8080")
         win_cmd = "/mnt/c/Windows/System32/cmd.exe"
         if os.path.exists(win_cmd) and not os.environ.get("OTSHIELD_NO_BROWSER"):  # WSL: open the Windows browser
-            subprocess.Popen([win_cmd, "/c", "start", "http://localhost:8501"], cwd="/mnt/c",
+            subprocess.Popen([win_cmd, "/c", "start", "http://localhost:8080"], cwd="/mnt/c",
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def stop_attack(self) -> None:
@@ -113,23 +131,23 @@ class Controller:
             if kind not in ATTACKS:
                 return True
             if self.attack and self.attack.poll() is None:
-                self.last_event = f"Ignored: {self.attack_kind} attack still running"
+                self.event(f"Ignored: {self.attack_kind} attack still running")
                 return True
             mod, dur = ATTACKS[kind]
             self.attack = self.net.get("attacker").popen(
                 [PY, "-m", mod, "--target", self.plc_ip, "--duration", str(dur)], env=ENV)
             self.attack_kind, self.attack_until = kind, time.time() + dur
-            self.last_event = f"{kind} attack launched from 10.0.0.66 ({dur} s)"
+            self.event(f"Attacker (10.0.0.66) launched a {kind} attack ({dur} s)", "attack")
         elif cmd == "reset":
             self.reset_plant()
-            self.last_event = "Plant reset: level 50 %, auto mode, all OpenFlow mitigations removed"
+            self.event("Plant reset: level 50 %, auto mode, all OpenFlow mitigations removed", "good")
         elif cmd.startswith("mode_"):
             mode = cmd.split("_", 1)[1]
             if mode in ("OTSHIELD", "ALERT_ONLY", "BLOCK_HOST"):
                 self.mode = mode
                 self.reset_plant()
                 self.start_sensor()
-                self.last_event = f"Defence {'ON (OT-Shield tiered response)' if mode == 'OTSHIELD' else 'OFF (alerts only)' if mode == 'ALERT_ONLY' else 'BLOCK_HOST baseline'}; plant reset"
+                self.event(f"Defence {'ON (OT-Shield tiered response)' if mode == 'OTSHIELD' else 'OFF (alerts only)' if mode == 'ALERT_ONLY' else 'BLOCK_HOST baseline'}; plant reset", "good" if mode == "OTSHIELD" else "alert")
         return True
 
     # -- main -----------------------------------------------------------------------
@@ -145,7 +163,8 @@ class Controller:
             start_plant_processes(self.net, cfg, with_scrubber=True)
             self.start_sensor()
             self.start_dashboard()
-            self.last_event = "Ready - plant running, defence ON"
+            self.start_webui()
+            self.event("OT-Shield ready: plant running, AI sensor watching, defence ON", "good")
             log("OT-Shield is running. Use the dashboard; close this window or run 'Stop OT-Shield' to quit.")
             alive = True
             while alive:
@@ -163,8 +182,9 @@ class Controller:
             self.publish(ready=False)
             self.stop_attack()
             self.stop_sensor()
-            if self.dash and self.dash.poll() is None:
-                self.dash.terminate()
+            for proc in (self.dash, self.webui):
+                if proc and proc.poll() is None:
+                    proc.terminate()
             stop_plant_processes(self.net)
             self.net.stop()
             subprocess.run(["mn", "-c"], capture_output=True)
