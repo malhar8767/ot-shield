@@ -35,9 +35,9 @@ def run_collection(fast: bool = False) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Timings (full ~40 min across 3 runs vs --fast ~4 min smoke test)
-    initial_benign = 60.0 if fast else 600.0
-    gap_benign = 15.0 if fast else 75.0
-    attack_dur = 15.0 if fast else 40.0
+    initial_benign = 60.0 if fast else 360.0
+    gap_benign = 15.0 if fast else 50.0
+    attack_dur = 15.0 if fast else 30.0
 
     net, topo = build_and_start_topology(cfg)
     mirror_iface = topo["mirror_iface"]
@@ -48,7 +48,7 @@ def run_collection(fast: bool = False) -> None:
         start_plant_processes(net, cfg, with_scrubber=False)
         attacker = net.get("attacker")
 
-        for run_idx in (1, 2, 3):
+        for run_idx in (1, 2, 3, 4):  # run1+run2 train, run4 val, run3 test
             pcap_path = out_dir / f"run{run_idx}.pcap"
             print(f"\n=== Starting capture run{run_idx} -> {pcap_path} ===")
             tcpdump = subprocess.Popen(

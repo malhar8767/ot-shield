@@ -28,6 +28,16 @@ def _concat_datasets(parts: list[dict[str, np.ndarray]]) -> dict[str, np.ndarray
     return {k: np.concatenate([p[k] for p in non_empty], axis=0) for k in non_empty[0]}
 
 
+def _cap_class(ds: dict[str, np.ndarray], cls_id: int, cap: int, rng: random.Random) -> dict[str, np.ndarray]:
+    """Randomly subsample windows of one class to at most `cap` per file (flood is ~100x the others)."""
+    idx = np.where(ds["y"] == cls_id)[0]
+    if cap <= 0 or len(idx) <= cap:
+        return ds
+    drop = set(rng.sample(list(idx), len(idx) - cap))
+    keep = np.array([i for i in range(len(ds["y"])) if i not in drop], dtype=np.int64)
+    return {k: v[keep] for k, v in ds.items()}
+
+
 def _print_split_counts(name: str, y: np.ndarray, files: list[Path]) -> None:
     counts = Counter(y.tolist())
     summary = ", ".join(f"{cls}={counts.get(i, 0)}" for i, cls in enumerate(CLASSES))
@@ -41,6 +51,7 @@ def prepare_all(
     out_dir: Path,
     attack_log_path: Path,
     seed: int = 42,
+    max_flood_per_file: int = 1500,
 ) -> None:
     cfg = load_config()
     dcfg = cfg["data"]
@@ -65,14 +76,13 @@ def prepare_all(
             if label_for_coimbra_path(p) is not None:
                 coimbra_files.append(p)
 
-    all_pool = pool_testbed + coimbra_files
+    # Split BY FILE: run3 -> test, run4 (+ one Coimbra capture) -> val, everything else -> train.
+    # Val needs a testbed run so recon / unauthorized_write are present for early stopping.
     rng = random.Random(seed)
-    n_val = max(1, round(len(all_pool) * float(dcfg.get("val_file_fraction", 0.15)))) if len(all_pool) > 1 else 0
-    # Keep run1 in train if possible so train always has all 3 testbed attack types
-    val_candidates = [f for f in all_pool if "run1" not in f.stem.lower()]
-    rng.shuffle(val_candidates)
-    val_files = val_candidates[:n_val]
-    train_files = [f for f in all_pool if f not in val_files]
+    val_files = [f for f in pool_testbed if "run4" in f.stem.lower()]
+    if coimbra_files:
+        val_files.append(rng.choice(coimbra_files))
+    train_files = [f for f in pool_testbed + coimbra_files if f not in val_files]
 
     def process_files(files: list[Path]) -> dict[str, np.ndarray]:
         datasets = []
@@ -93,7 +103,9 @@ def prepare_all(
                 malicious_ratio=float(dcfg["malicious_window_ratio"]),
                 plc_port=plc_port,
             )
-            print(f"  [file] {f.name}: {len(adus)} ADUs -> {len(ds['y'])} windows")
+            n_before = len(ds["y"])
+            ds = _cap_class(ds, CLASSES.index("flood_dos"), max_flood_per_file, rng)
+            print(f"  [file] {f.name}: {len(adus)} ADUs -> {n_before} windows ({len(ds['y'])} after flood cap)")
             datasets.append(ds)
         return _concat_datasets(datasets)
 

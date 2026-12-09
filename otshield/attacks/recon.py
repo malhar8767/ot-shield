@@ -61,6 +61,9 @@ def run_recon(target_ip: str, port: int, duration: float, attacker_ip: str | Non
                     send_raw_mbap(sock, tx_id, 1, payload)
                     tx_id += 1
                     time.sleep(0.03)
+            except OSError:
+                # PLC dropped the connection (e.g. unknown unit ID / bad function code): reconnect, keep scanning
+                time.sleep(0.05)
             finally:
                 sock.close()
     finally:

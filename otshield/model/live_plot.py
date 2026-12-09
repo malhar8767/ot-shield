@@ -20,6 +20,7 @@ BLUES = LinearSegmentedColormap.from_list(
     "seq_blue", ["#f4f9ff", "#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
 )
 SURFACE, INK, INK2, GRID, LINE = "#ffffff", "#191919", "#666666", "#e6e6e6", "#257de0"
+ORANGE, AQUA = "#f47230", "#00b894"  # categorical slots 2 and 3
 VARIANT_NAMES = {"hybrid": "Hybrid CNN + Transformer", "cnn_only": "CNN-only", "transformer_only": "Transformer-only"}
 
 
@@ -75,27 +76,36 @@ def plot_training_state(
     ax.set_title(f"{split_name.capitalize()} confusion matrix - epoch {ep}", color=INK, fontsize=11, loc="left")
 
     epochs = [h["epoch"] for h in history]
-    # --- training loss (own axis) ---
+
+    def _series(ax, key, label, color, offset):
+        ys = [h.get(key) for h in history]
+        if any(y is None for y in ys):
+            return
+        ax.plot(epochs, ys, color=color, linewidth=2, marker="o", markersize=5, label=f"{label} ({ys[-1]:.4f})")
+
+    # --- error: train vs validation loss (one axis, same unit) ---
     ax1 = fig.add_subplot(gs[0, 1])
     _style(ax1)
-    ax1.plot(epochs, [h["loss"] for h in history], color=LINE, linewidth=2, marker="o", markersize=5)
-    ax1.set_title("Training loss (weighted CE)", color=INK, fontsize=10, loc="left")
+    _series(ax1, "loss", "train", LINE, 6)
+    _series(ax1, "val_loss", "val", ORANGE, -6)
+    ax1.set_title("Error - cross-entropy loss (lower is better)", color=INK, fontsize=10, loc="left")
     ax1.set_xlim(0.5, max(epochs) + 0.5)
     ax1.set_xticks(epochs)
+    ax1.legend(frameon=False, fontsize=8.5, loc="upper right", labelcolor=INK)
 
-    # --- validation macro-F1 (separate axis, never dual-axis) ---
+    # --- accuracy + macro-F1 (all on 0-1 scale) ---
     ax2 = fig.add_subplot(gs[1, 1])
     _style(ax2)
-    f1s = [h["val_f1"] for h in history]
-    ax2.plot(epochs, f1s, color=LINE, linewidth=2, marker="o", markersize=5)
-    best = int(np.argmax(f1s))
-    ax2.annotate(f"best {f1s[best]:.3f}", (epochs[best], f1s[best]), textcoords="offset points",
-                 xytext=(0, -16), ha="center", fontsize=9, color=INK)
-    ax2.set_ylim(max(0.0, min(f1s) - 0.05), 1.02)
+    _series(ax2, "train_acc", "train acc", LINE, 7)
+    _series(ax2, "val_acc", "val acc", ORANGE, 0)
+    _series(ax2, "val_f1", "val macro-F1", AQUA, -7)
+    vals = [h.get(k) for h in history for k in ("train_acc", "val_acc", "val_f1") if h.get(k) is not None]
+    ax2.set_ylim(max(0.0, min(vals) - 0.05), 1.02)
     ax2.set_xlim(0.5, max(epochs) + 0.5)
     ax2.set_xticks(epochs)
     ax2.set_xlabel("Epoch", color=INK2)
-    ax2.set_title(f"{split_name.capitalize()} macro-F1", color=INK, fontsize=10, loc="left")
+    ax2.set_title("Accuracy and macro-F1 (higher is better)", color=INK, fontsize=10, loc="left")
+    ax2.legend(frameon=False, fontsize=8.5, loc="lower right", labelcolor=INK, title="latest epoch in ( )", title_fontsize=8)
 
     fig.suptitle(f"OT-Shield training - {VARIANT_NAMES.get(variant, variant)}", color=INK, fontsize=13,
                  x=0.02, ha="left", y=0.99)

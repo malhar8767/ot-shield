@@ -63,20 +63,27 @@ def compute_class_weights(y: np.ndarray, num_classes: int) -> torch.Tensor:
     return torch.tensor(weights, dtype=torch.float32)
 
 
-def eval_predictions(model: nn.Module, loader: DataLoader, device: torch.device) -> tuple[list[int], list[int]]:
+def eval_predictions(
+    model: nn.Module, loader: DataLoader, device: torch.device, criterion: nn.Module | None = None
+) -> tuple[list[int], list[int], float]:
+    """Return (targets, preds, mean loss) over a loader."""
     model.eval()
     preds: list[int] = []
     targets: list[int] = []
+    total, n = 0.0, 0
     with torch.no_grad():
         for xb, xn, xf, y in loader:
             logits = model(xb.to(device), xn.to(device), xf.to(device))
+            if criterion is not None:
+                total += float(criterion(logits, y.to(device)).item()) * len(y)
+                n += len(y)
             preds.extend(logits.argmax(dim=-1).cpu().tolist())
             targets.extend(y.tolist())
-    return targets, preds
+    return targets, preds, total / max(1, n)
 
 
 def eval_macro_f1(model: nn.Module, loader: DataLoader, device: torch.device) -> float:
-    targets, preds = eval_predictions(model, loader, device)
+    targets, preds, _ = eval_predictions(model, loader, device)
     return float(f1_score(targets, preds, average="macro", zero_division=0))
 
 
@@ -125,6 +132,7 @@ def train_variant(
         model.train()
         total_loss = 0.0
         n_batches = 0
+        n_correct = n_seen = 0
         for xb, xn, xf, y in train_loader:
             optimizer.zero_grad()
             logits = model(xb.to(device), xn.to(device), xf.to(device))
@@ -134,13 +142,30 @@ def train_variant(
             optimizer.step()
             total_loss += float(loss.item())
             n_batches += 1
+            n_correct += int((logits.argmax(dim=-1).cpu() == y).sum())
+            n_seen += len(y)
 
-        targets, preds = eval_predictions(model, val_loader if val_loader is not None else train_loader, device)
+        targets, preds, val_loss = eval_predictions(
+            model, val_loader if val_loader is not None else train_loader, device, criterion
+        )
         present = sorted(set(targets))  # macro-F1 over the classes present in the validation files
         val_f1 = float(f1_score(targets, preds, labels=present, average="macro", zero_division=0))
+        val_acc = float(np.mean(np.array(targets) == np.array(preds)))
         cm = confusion_matrix(targets, preds, labels=labels)
-        history.append({"epoch": epoch, "loss": total_loss / max(1, n_batches), "val_f1": val_f1})
-        print(f"[{variant}] epoch={epoch:02d}/{epochs} loss={history[-1]['loss']:.4f} val_macro_f1={val_f1:.4f}")
+        history.append({
+            "epoch": epoch,
+            "loss": total_loss / max(1, n_batches),
+            "val_loss": val_loss,
+            "train_acc": n_correct / max(1, n_seen),
+            "val_acc": val_acc,
+            "val_f1": val_f1,
+        })
+        h = history[-1]
+        print(
+            f"[{variant}] epoch={epoch:02d}/{epochs} | train loss={h['loss']:.4f} acc={h['train_acc']:.4f} "
+            f"| val loss={val_loss:.4f} acc={val_acc:.4f} macro_f1={val_f1:.4f} "
+            f"| val errors={int(cm.sum() - np.trace(cm))}/{int(cm.sum())}"
+        )
         print(text_confusion(cm, meta["classes"]), flush=True)
         live = plot_training_state(variant, cm, meta["classes"], history, plot_dir)
         print(f"[{variant}] live plot -> {live}", flush=True)
@@ -156,6 +181,9 @@ def train_variant(
                 break
 
     models_dir.mkdir(parents=True, exist_ok=True)
+    plot_dir.mkdir(parents=True, exist_ok=True)
+    with open(plot_dir / f"history_{variant}.json", "w", encoding="utf-8") as fh:
+        json.dump(history, fh, indent=1)
     out_path = models_dir / f"{variant}.pt"
     torch.save(
         {
