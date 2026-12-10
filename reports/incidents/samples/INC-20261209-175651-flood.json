@@ -1,0 +1,694 @@
+{
+ "id": "INC-20261209-175651-flood",
+ "generated": 1796839039.9088042,
+ "kind": "flood",
+ "aborted": false,
+ "scenario": {
+  "name": "Petrol product pipeline - booster pump station PS-1",
+  "product": "Petrol (gasoline)",
+  "maop_bar": 70.0,
+  "pump_flow_m3h": 850.0,
+  "offtake_m3h": 283.0,
+  "segment": "Refinery tank farm -> 42 km, 16-inch line -> Distribution terminal"
+ },
+ "attack": {
+  "title": "Modbus flood - denial of service against the pump-station PLC",
+  "what": "The attacker opens connections to the PLC and sends Modbus read requests as fast as it can (thousands per second) to exhaust the PLC and the control network, so the operator HMI loses visibility or control.",
+  "mitre": [
+   [
+    "T0814",
+    "Denial of Service"
+   ],
+   [
+    "T0815",
+    "Denial of View (intended impact)"
+   ]
+  ],
+  "consequence": "Operators lose sight of line pressure and pump state; a real abnormal condition could go unnoticed.",
+  "attacker_ip": "10.0.0.66",
+  "target_ip": "10.0.0.20",
+  "start": 1796839011.3604875,
+  "end": 1796839031.8263202,
+  "duration_s": 20.5
+ },
+ "mode": "OTSHIELD",
+ "mode_text": "Defence ON (OT-Shield tiered response)",
+ "verdict": "DETECTED AND CONTAINED (TIER 3)",
+ "verdict_class": "good",
+ "detection": {
+  "detected": true,
+  "time_to_detect_s": 0.25,
+  "first_class": "recon",
+  "first_confidence": 1.0,
+  "first_probs": {
+   "benign": 0.0,
+   "recon": 0.9829,
+   "unauthorized_write": 0.017,
+   "flood_dos": 0.0
+  },
+  "alerts": 5,
+  "class_counts": {
+   "flood_dos": 1,
+   "recon": 4
+  },
+  "expected_class": "flood_dos",
+  "top_class": "recon",
+  "accuracy_pct": 20.0,
+  "alerts_before_containment": 5,
+  "alerts_after_containment": 0,
+  "class_counts_after": {},
+  "mean_confidence": 0.9998,
+  "latency_ms_mean": 61.5,
+  "latency_ms_p95": 83.0,
+  "windows_analysed": 95,
+  "packets_seen": 7187,
+  "false_alerts_other_hosts": 0
+ },
+ "response": {
+  "actions": [
+   {
+    "t": 0.26,
+    "action": "TIER1",
+    "ip": "10.0.0.66",
+    "text": "TIER 1 - watch: host flagged, traffic still forwarded, analyst notified",
+    "reason": "recon p=1.00"
+   },
+   {
+    "t": 0.58,
+    "action": "TIER3",
+    "ip": "10.0.0.66",
+    "text": "TIER 3 - isolate: OpenFlow drop rules discard every IP and ARP packet from the host",
+    "reason": "flood_dos p=1.00"
+   }
+  ],
+  "time_to_mitigate_s": 0.58,
+  "max_tier": "TIER3",
+  "flows": "cookie=0xa000042, table=0, n_packets=270, n_bytes=46704, priority=200,ip,nw_src=10.0.0.66 actions=drop\ncookie=0xa000042, table=0, n_packets=0, n_bytes=0, priority=200,arp,arp_spa=10.0.0.66 actions=drop",
+  "hmi_restore": false
+ },
+ "scrubber": {
+  "blocked": 0,
+  "forwarded": 0,
+  "by_fc": {}
+ },
+ "process": {
+  "baseline_pct": 48.8,
+  "peak_pct": 70.2,
+  "peak_bar": 49.1,
+  "overpressure": false,
+  "seconds_above_maop": 0.0,
+  "seconds_above_normal_trip": 0.3,
+  "pump_forced_manual": false,
+  "max_trip_setpoint_pct": 70,
+  "trip_tampered": false,
+  "final": {
+   "pct": 51.2,
+   "bar": 35.8,
+   "pump_on": false,
+   "manual": false,
+   "trip_pct": 70
+  },
+  "samples": [
+   [
+    -0.0,
+    48.8
+   ],
+   [
+    0.25,
+    48.4
+   ],
+   [
+    0.5,
+    48.0
+   ],
+   [
+    0.76,
+    47.2
+   ],
+   [
+    1.01,
+    46.8
+   ],
+   [
+    1.26,
+    46.4
+   ],
+   [
+    1.51,
+    46.0
+   ],
+   [
+    1.76,
+    45.2
+   ],
+   [
+    2.01,
+    44.8
+   ],
+   [
+    2.26,
+    44.4
+   ],
+   [
+    2.52,
+    44.0
+   ],
+   [
+    2.77,
+    43.2
+   ],
+   [
+    3.02,
+    42.8
+   ],
+   [
+    3.28,
+    42.4
+   ],
+   [
+    3.53,
+    42.0
+   ],
+   [
+    3.79,
+    41.2
+   ],
+   [
+    4.04,
+    40.8
+   ],
+   [
+    4.3,
+    40.4
+   ],
+   [
+    4.55,
+    40.0
+   ],
+   [
+    4.8,
+    39.6
+   ],
+   [
+    5.06,
+    38.8
+   ],
+   [
+    5.32,
+    38.4
+   ],
+   [
+    5.57,
+    38.0
+   ],
+   [
+    5.82,
+    37.6
+   ],
+   [
+    6.07,
+    36.8
+   ],
+   [
+    6.32,
+    36.4
+   ],
+   [
+    6.58,
+    36.0
+   ],
+   [
+    6.83,
+    35.6
+   ],
+   [
+    7.08,
+    34.8
+   ],
+   [
+    7.33,
+    34.4
+   ],
+   [
+    7.58,
+    34.0
+   ],
+   [
+    7.84,
+    33.6
+   ],
+   [
+    8.09,
+    32.8
+   ],
+   [
+    8.34,
+    32.4
+   ],
+   [
+    8.59,
+    32.0
+   ],
+   [
+    8.84,
+    31.6
+   ],
+   [
+    9.1,
+    30.8
+   ],
+   [
+    9.35,
+    30.4
+   ],
+   [
+    9.6,
+    30.0
+   ],
+   [
+    9.85,
+    30.8
+   ],
+   [
+    10.1,
+    32.4
+   ],
+   [
+    10.36,
+    33.2
+   ],
+   [
+    10.61,
+    34.0
+   ],
+   [
+    10.86,
+    34.8
+   ],
+   [
+    11.11,
+    36.4
+   ],
+   [
+    11.36,
+    37.2
+   ],
+   [
+    11.62,
+    38.0
+   ],
+   [
+    11.87,
+    38.8
+   ],
+   [
+    12.12,
+    39.6
+   ],
+   [
+    12.37,
+    41.2
+   ],
+   [
+    12.63,
+    42.0
+   ],
+   [
+    12.88,
+    42.8
+   ],
+   [
+    13.13,
+    43.6
+   ],
+   [
+    13.38,
+    45.2
+   ],
+   [
+    13.64,
+    46.0
+   ],
+   [
+    13.89,
+    46.8
+   ],
+   [
+    14.14,
+    47.6
+   ],
+   [
+    14.39,
+    49.2
+   ],
+   [
+    14.64,
+    50.0
+   ],
+   [
+    14.89,
+    50.8
+   ],
+   [
+    15.15,
+    51.6
+   ],
+   [
+    15.4,
+    52.4
+   ],
+   [
+    15.65,
+    54.0
+   ],
+   [
+    15.91,
+    54.8
+   ],
+   [
+    16.16,
+    55.6
+   ],
+   [
+    16.41,
+    56.4
+   ],
+   [
+    16.66,
+    58.0
+   ],
+   [
+    16.92,
+    58.8
+   ],
+   [
+    17.17,
+    59.6
+   ],
+   [
+    17.42,
+    60.4
+   ],
+   [
+    17.67,
+    62.0
+   ],
+   [
+    17.92,
+    62.8
+   ],
+   [
+    18.17,
+    63.6
+   ],
+   [
+    18.43,
+    64.4
+   ],
+   [
+    18.68,
+    66.0
+   ],
+   [
+    18.94,
+    66.8
+   ],
+   [
+    19.19,
+    67.6
+   ],
+   [
+    19.44,
+    68.4
+   ],
+   [
+    19.7,
+    70.0
+   ],
+   [
+    19.95,
+    70.2
+   ],
+   [
+    20.21,
+    69.8
+   ],
+   [
+    20.47,
+    69.4
+   ],
+   [
+    20.72,
+    68.6
+   ],
+   [
+    20.97,
+    68.2
+   ],
+   [
+    21.23,
+    67.8
+   ],
+   [
+    21.49,
+    67.4
+   ],
+   [
+    21.74,
+    66.6
+   ],
+   [
+    22.0,
+    66.2
+   ],
+   [
+    21.17,
+    65.8
+   ],
+   [
+    21.43,
+    65.8
+   ],
+   [
+    21.68,
+    65.8
+   ],
+   [
+    21.94,
+    65.8
+   ],
+   [
+    22.19,
+    65.8
+   ],
+   [
+    22.45,
+    63.2
+   ],
+   [
+    22.7,
+    62.8
+   ],
+   [
+    22.96,
+    62.4
+   ],
+   [
+    23.21,
+    61.6
+   ],
+   [
+    23.47,
+    61.2
+   ],
+   [
+    23.72,
+    60.8
+   ],
+   [
+    23.98,
+    60.4
+   ],
+   [
+    24.24,
+    59.6
+   ],
+   [
+    24.49,
+    59.2
+   ],
+   [
+    24.74,
+    58.8
+   ],
+   [
+    24.99,
+    58.4
+   ],
+   [
+    25.25,
+    57.6
+   ],
+   [
+    25.5,
+    57.2
+   ],
+   [
+    25.75,
+    56.8
+   ],
+   [
+    26.01,
+    56.4
+   ],
+   [
+    26.26,
+    55.6
+   ],
+   [
+    26.51,
+    55.2
+   ],
+   [
+    26.77,
+    54.8
+   ],
+   [
+    27.02,
+    54.4
+   ],
+   [
+    27.27,
+    53.6
+   ],
+   [
+    27.52,
+    53.2
+   ],
+   [
+    27.78,
+    52.8
+   ],
+   [
+    28.03,
+    52.4
+   ],
+   [
+    28.29,
+    51.6
+   ],
+   [
+    28.54,
+    51.2
+   ]
+  ],
+  "detect_t": 0.25,
+  "mitigate_t": 0.58
+ },
+ "availability": {
+  "hmi_polls": 60,
+  "hmi_failed": 0,
+  "hmi_success_pct": 100.0
+ },
+ "evidence": {
+  "alerts": [
+   {
+    "ts": 1796839011.6131513,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "recon",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.9829,
+     "unauthorized_write": 0.017,
+     "flood_dos": 0.0
+    },
+    "first_pkt_ts": 1796838998.683255,
+    "last_pkt_ts": 1796839011.5718868,
+    "latency_ms": 41.26,
+    "tier": 1
+   },
+   {
+    "ts": 1796839011.6731176,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "recon",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.9878,
+     "unauthorized_write": 0.0121,
+     "flood_dos": 0.0001
+    },
+    "first_pkt_ts": 1796838999.0812333,
+    "last_pkt_ts": 1796839011.6175675,
+    "latency_ms": 55.55,
+    "tier": null
+   },
+   {
+    "ts": 1796839011.7607162,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "recon",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.6674,
+     "unauthorized_write": 0.3316,
+     "flood_dos": 0.0009
+    },
+    "first_pkt_ts": 1796838999.280191,
+    "last_pkt_ts": 1796839011.6828556,
+    "latency_ms": 77.86,
+    "tier": null
+   },
+   {
+    "ts": 1796839011.845372,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "recon",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.934,
+     "unauthorized_write": 0.0621,
+     "flood_dos": 0.0039
+    },
+    "first_pkt_ts": 1796838999.476729,
+    "last_pkt_ts": 1796839011.7623224,
+    "latency_ms": 83.05,
+    "tier": null
+   },
+   {
+    "ts": 1796839011.8959305,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9991,
+    "probs": {
+     "benign": 0.0009,
+     "recon": 0.0,
+     "unauthorized_write": 0.0002,
+     "flood_dos": 0.9989
+    },
+    "first_pkt_ts": 1796839011.5718868,
+    "last_pkt_ts": 1796839011.8461716,
+    "latency_ms": 49.76,
+    "tier": 3
+   }
+  ],
+  "other_alerts": []
+ },
+ "summary": [
+  "At 17:56:51 host 10.0.0.66 launched a 20-second flood attack against the pump-station PLC (10.0.0.20) while the system was in mode: Defence ON (OT-Shield tiered response).",
+  "The AI sensor (Hybrid CNN + Transformer) raised its first alert 0.25 s after the attack started, classifying it as reconnaissance with 100 % confidence. Before containment it raised 5 alerts, 20 % of them with the correct class (flood / denial of service). Mean model latency 61.5 ms per window.",
+  "OT-Shield enforced TIER 3 on the attacker 0.58 s after the attack started by pushing OpenFlow rules to switch s1.",
+  "The operator HMI completed 100.0 % of its 60 polls during the incident, so legitimate operations continued."
+ ],
+ "recommendations": [
+  "Rate-limit Modbus/TCP per source at the switch (OpenFlow meters).",
+  "Keep a dedicated, prioritised path for HMI polling traffic.",
+  "Review the source host 10.0.0.66: how did an unknown device join the control network? Check switch-port security / NAC."
+ ]
+}

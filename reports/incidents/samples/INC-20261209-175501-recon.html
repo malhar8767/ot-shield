@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>INC-20261209-175501-recon - OT-Shield incident report</title>
+<style>
+body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#1d2433;margin:0;background:#f4f6fa}
+.page{max-width:980px;margin:0 auto;background:#fff;padding:36px 44px;box-shadow:0 0 0 1px #e3e6ee}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:16px;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid #e3e6ee}
+.muted{color:#5b6478} .meta{display:flex;flex-wrap:wrap;gap:6px 22px;color:#5b6478;font-size:13px;margin:8px 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px} .kpi{border:1px solid #e3e6ee;border-radius:10px;padding:10px 12px}
+.kpi .l{font-size:12px;color:#5b6478} .kpi .v{font-size:17px;font-weight:700}
+.good{border-left:5px solid #2f855a} .warning{border-left:5px solid #b7791f} .serious{border-left:5px solid #dd6b20} .critical{border-left:5px solid #c0392b}
+.kpi.critical .v{color:#c0392b} .kpi.good .v{color:#2f855a}
+table{border-collapse:collapse;width:100%;font-size:12.5px} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eef0f5;vertical-align:top} th{background:#f7f8fb;font-weight:600}
+.bar{display:grid;grid-template-columns:240px 1fr 70px;gap:10px;align-items:center;margin:4px 0;font-size:13px}
+.bt{background:#eef0f5;border-radius:4px;height:12px;overflow:hidden} .bt i{display:block;height:100%;background:#1f5fbf;border-radius:0 4px 4px 0}
+.bv{text-align:right;font-variant-numeric:tabular-nums}
+pre{background:#0f172a;color:#dbe4f5;padding:12px;border-radius:8px;font-size:11.5px;overflow-x:auto;white-space:pre-wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px} ul{margin:6px 0;padding-left:20px} li{margin:3px 0}
+.tag{display:inline-block;background:#eef2fb;border:1px solid #d6def0;border-radius:6px;padding:1px 7px;margin:2px 4px 2px 0;font-size:12px}
+.print{position:fixed;right:20px;top:16px;background:#1f5fbf;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+@media print{.print{display:none} body{background:#fff} .page{box-shadow:none;padding:0}}
+</style></head><body><button class="print" onclick="print()">Print / Save as PDF</button><div class="page">
+<div class="muted" style="font-size:12px;letter-spacing:1px">OT-SHIELD INCIDENT REPORT · Petrol product pipeline - booster pump station PS-1</div>
+<h1>INC-20261209-175501-recon: Reconnaissance - Modbus unit-ID, register and function-code sweep</h1>
+<div class="meta"><span>Start: <b>2026-12-09 17:55:01</b></span><span>Duration: <b>19.5 s</b></span>
+<span>Attacker: <b>10.0.0.66</b></span><span>Target: <b>PLC 10.0.0.20</b></span>
+<span>Mode: <b>Defence OFF (detect and alert only)</b></span><span>Generated: 2026-12-09 17:55:30</span></div>
+<div class="kpis"><div class='kpi serious'><div class='l'>Verdict</div><div class='v'>DETECTED - NOT BLOCKED (defence OFF)</div></div><div class='kpi '><div class='l'>Time to detect</div><div class='v'>-0.61 s</div></div><div class='kpi '><div class='l'>Time to mitigate</div><div class='v'>n/a</div></div><div class='kpi '><div class='l'>Peak line pressure</div><div class='v'>70.2 % MAOP (49.1 bar)</div></div><div class='kpi '><div class='l'>Writes blocked</div><div class='v'>0</div></div><div class='kpi '><div class='l'>HMI availability</div><div class='v'>100.0 %</div></div></div>
+
+<h2>1. Executive summary</h2><ul><li>At 17:55:01 host 10.0.0.66 launched a 20-second recon attack against the pump-station PLC (10.0.0.20) while the system was in mode: Defence OFF (detect and alert only).</li><li>The AI sensor (Hybrid CNN + Transformer) raised its first alert -0.61 s after the attack started, classifying it as flood / denial of service with 100 % confidence. Before containment it raised 6303 alerts, 0 % of them with the correct class (reconnaissance). Mean model latency 3.8 ms per window.</li><li>Defence was OFF, so no OpenFlow rule was installed: the attacker&#x27;s commands reached the PLC.</li><li>The operator HMI completed 100.0 % of its 56 polls during the incident, so legitimate operations continued.</li></ul>
+
+<h2>2. What the attacker did</h2><p>The attacker scans unit IDs, register ranges and unusual function codes to map the PLC: the classic first step before a targeted manipulation attack.</p>
+<p><b>Potential consequence on a real pipeline:</b> No direct physical effect, but it reveals which registers control the pump and the trip setpoint, preparing a later write attack.</p>
+<p><b>MITRE ATT&amp;CK for ICS:</b> <span class='tag'>T0846 Remote System Discovery</span><span class='tag'>T0888 Remote System Information Discovery</span></p>
+
+<h2>3. Physical process: line pressure during the incident</h2>
+<svg viewBox="0 0 760 260" width="100%" role="img" aria-label="Line pressure during the incident"><rect x="46.0" y="14" width="495.6" height="212" fill="#fdecec"/><text x="50.0" y="26" font-size="11" fill="#9b2c2c">attack active</text><line x1="46" x2="746" y1="226.0" y2="226.0" stroke="#e3e6ee" stroke-width="1"/><text x="40" y="230.0" font-size="11" fill="#5b6478" text-anchor="end">0%</text><line x1="46" x2="746" y1="179.9" y2="179.9" stroke="#e3e6ee" stroke-width="1"/><text x="40" y="183.9" font-size="11" fill="#5b6478" text-anchor="end">25%</text><line x1="46" x2="746" y1="133.8" y2="133.8" stroke="#e3e6ee" stroke-width="1"/><text x="40" y="137.8" font-size="11" fill="#5b6478" text-anchor="end">50%</text><line x1="46" x2="746" y1="87.7" y2="87.7" stroke="#e3e6ee" stroke-width="1"/><text x="40" y="91.7" font-size="11" fill="#5b6478" text-anchor="end">75%</text><line x1="46" x2="746" y1="41.7" y2="41.7" stroke="#c0392b" stroke-width="1" stroke-dasharray="5 4"/><text x="40" y="45.7" font-size="11" fill="#5b6478" text-anchor="end">100%</text><text x="746" y="36.7" font-size="11" fill="#c0392b" text-anchor="end">MAOP 70 bar</text><line x1="46" x2="746" y1="97.0" y2="97.0" stroke="#b7791f" stroke-dasharray="3 4"/><text x="746" y="92.0" font-size="11" fill="#8a5a12" text-anchor="end">normal trip 70 %</text><line x1="30.5" x2="30.5" y1="14" y2="226" stroke="#b7791f" stroke-width="2"/><text x="34.5" y="220" font-size="11" fill="#b7791f">AI alert +-0.61 s</text><polyline points="46.0,136.0 52.4,136.8 59.0,137.5 65.6,138.3 72.2,139.7 78.5,140.5 85.1,141.2 91.5,142.7 98.1,143.4 104.7,144.1 111.3,144.9 117.9,146.4 124.3,147.1 130.9,147.8 137.5,148.6 144.1,150.0 150.5,150.8 157.1,151.5 163.4,152.3 169.8,153.7 176.4,154.5 182.7,155.2 189.1,156.7 195.5,157.4 201.8,158.2 208.4,158.9 190.4,159.6 196.7,159.6 203.1,159.6 209.4,159.6 215.8,159.6 222.1,164.8 228.5,165.5 234.9,166.3 241.5,167.0 247.8,168.5 254.2,169.2 260.5,170.0 267.1,170.7 273.5,167.7 279.8,166.3 286.2,164.8 292.6,163.3 298.9,160.4 305.3,158.9 311.6,157.4 318.0,155.9 324.6,153.0 330.9,151.5 337.3,150.0 343.6,148.6 350.0,145.6 356.3,144.1 362.7,142.7 369.1,141.2 375.4,139.7 381.8,136.8 388.4,135.3 394.7,133.8 401.1,132.4 407.4,129.4 413.8,127.9 420.1,126.5 426.5,125.0 432.9,122.0 439.2,120.6 445.6,119.1 451.9,117.6 458.5,114.7 464.9,113.2 471.2,111.7 477.6,110.2 483.9,107.3 490.3,105.8 496.7,104.3 503.0,102.9 509.4,99.9 516.0,98.4 522.3,97.0 528.7,96.6 535.0,97.3 541.4,98.8 548.0,99.5 554.4,100.3 560.7,101.0 567.3,102.5 573.7,103.2 580.0,104.0 586.4,104.7 592.7,106.2 599.1,106.9 605.4,107.6 611.8,108.4 618.1,109.9 624.5,110.6 630.9,111.3 637.5,112.1 643.8,113.5 650.2,114.3 656.5,115.0 662.9,115.8 669.2,117.2 675.8,118.0 682.2,118.7 688.6,119.4 694.9,120.2 701.3,121.7 707.6,122.4 714.0,123.1 720.3,123.9 726.9,125.3 733.3,126.1 739.6,126.8 746.0,127.6" fill="none" stroke="#1f5fbf" stroke-width="2" stroke-linejoin="round"/><text x="46.0" y="242" font-size="11" fill="#5b6478" text-anchor="middle">+0s</text><text x="300.2" y="242" font-size="11" fill="#5b6478" text-anchor="middle">+10s</text><text x="554.4" y="242" font-size="11" fill="#5b6478" text-anchor="middle">+20s</text><text x="403.0" y="258" font-size="11" fill="#5b6478" text-anchor="middle">seconds from attack start</text></svg>
+<table><tr><th>Measure</th><th>Value</th><th>Meaning</th></tr>
+<tr><td>Pressure at attack start</td><td>48.4 % MAOP</td><td>normal automatic control between pump start 30 % and trip 70 %</td></tr>
+<tr><td>Peak pressure</td><td><b>70.2 % (49.1 bar)</b></td><td>MAOP = 70 bar (100 %)</td></tr>
+<tr><td>Time above MAOP</td><td>0.0 s</td><td>never exceeded</td></tr>
+<tr><td>Manual override forced</td><td>no</td><td>automatic pressure control bypassed by a network command</td></tr>
+<tr><td>High-pressure trip setpoint</td><td>max 70 %</td><td>unchanged</td></tr>
+<tr><td>State at report time</td><td>53.4 % · pump OFF · AUTO · trip 70 %</td><td></td></tr></table>
+
+<h2>4. Detection: AI sensor (Hybrid CNN + Transformer)</h2>
+<div class="two"><div><table>
+<tr><td>Detected</td><td><b>YES</b></td></tr>
+<tr><td>Time to first alert</td><td>-0.61 s</td></tr>
+<tr><td>First classification</td><td>flood / denial of service (0.9999)</td></tr>
+<tr><td>Alerts before containment</td><td>6303</td></tr>
+<tr><td>... with the correct class</td><td><b>0.2 %</b> (reconnaissance)</td></tr>
+<tr><td>Alerts after containment</td><td>0 (attacker still trying; see note)</td></tr>
+<tr><td>Mean confidence</td><td>0.9999</td></tr>
+<tr><td>Model latency mean / p95</td><td>3.8 ms / 5.6 ms</td></tr>
+<tr><td>Windows analysed (all hosts)</td><td>6114</td></tr>
+<tr><td>Alerts on other hosts</td><td>0</td></tr></table>
+<p class="muted">How it works: every 8 new Modbus packets of a conversation the sensor takes the last 32 packets
+(header bytes only; IPs, ports and transaction IDs are never used), and the model outputs a probability for each class.
+An alert fires when P(attack) &ge; 0.5.</p></div>
+<div><b>First alert: class probabilities</b><div class='bar'><span class='bl'>flood_dos</span><span class='bt'><i style='width:100.0%'></i></span><span class='bv'>100.0 %</span></div><div class='bar'><span class='bl'>benign</span><span class='bt'><i style='width:0.0%'></i></span><span class='bv'>0.0 %</span></div><div class='bar'><span class='bl'>recon</span><span class='bt'><i style='width:0.0%'></i></span><span class='bv'>0.0 %</span></div><div class='bar'><span class='bl'>unauthorized_write</span><span class='bt'><i style='width:0.0%'></i></span><span class='bv'>0.0 %</span></div><br><b>Alerts before containment, by predicted class</b><div class='bar'><span class='bl'>flood_dos</span><span class='bt'><i style='width:100.0%'></i></span><span class='bv'>6292</span></div><div class='bar'><span class='bl'>recon</span><span class='bt'><i style='width:0.2%'></i></span><span class='bv'>11</span></div>
+<br><b>Alerts after containment, by predicted class</b><p class='muted'>None.</p>
+<p class="muted" style="font-size:12px">After containment the attacker's requests are answered with Modbus exceptions by the
+scrubber (or dropped); the model keeps flagging this as attack traffic, usually as reconnaissance-like probing.</p></div></div>
+
+<h2>5. Response: OpenFlow mitigation</h2>
+<table><tr><th>Time</th><th>Action</th><th>Host</th><th>Meaning</th><th>Reason</th></tr><tr><td colspan=5 class='muted'>No mitigation actions.</td></tr></table>
+<p><b>Flow rules on switch s1 at report time</b> (OT-Shield rules only):</p><pre>none</pre>
+
+<h2>6. Modbus scrubber</h2>
+<p>Writes blocked: <b>0</b> · reads forwarded: <b>0</b>. Blocked requests receive a Modbus exception
+(0x01 illegal function) so the attacker's tool sees failures while legitimate reads still work.</p><p class='muted'>None.</p>
+
+<h2>7. Availability of legitimate operations</h2>
+<p>Operator HMI (10.0.0.10) polls during the incident: <b>56</b>, failed: <b>0</b>
+(100.0 % success). The HMI is allow-listed and never isolated.</p>
+
+<h2>8. Evidence: first alerts</h2>
+<table><tr><th>Time</th><th>Class</th><th>P(attack)</th><th>Class probabilities</th><th>Latency</th><th>Tier</th></tr><tr><td>+-0.61 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>4.7 ms</td><td>-</td></tr><tr><td>+-0.61 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>3.6 ms</td><td>-</td></tr><tr><td>+-0.61 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>4.0 ms</td><td>-</td></tr><tr><td>+-0.60 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>3.5 ms</td><td>-</td></tr><tr><td>+-0.60 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>3.2 ms</td><td>-</td></tr><tr><td>+-0.59 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>3.1 ms</td><td>-</td></tr><tr><td>+-0.59 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>3.5 ms</td><td>-</td></tr><tr><td>+-0.59 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>3.3 ms</td><td>-</td></tr><tr><td>+-0.58 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>3.1 ms</td><td>-</td></tr><tr><td>+-0.58 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>2.9 ms</td><td>-</td></tr><tr><td>+-0.58 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>3.2 ms</td><td>-</td></tr><tr><td>+-0.57 s</td><td>flood / denial of service</td><td>100.0 %</td><td>benign 0% · recon 0% · unauthorized_write 0% · flood_dos 100%</td><td>3.4 ms</td><td>-</td></tr></table>
+
+<h2>9. Recommendations</h2><ul><li>Switch defence ON: in this run the attack was detected but nothing stopped it.</li><li>Treat reconnaissance as an early warning: keep the source under TIER 1 watch and review its history.</li><li>Disable unused Modbus unit IDs and function codes on the PLC.</li><li>Review the source host 10.0.0.66: how did an unknown device join the control network? Check switch-port security / NAC.</li></ul>
+<p class="muted" style="margin-top:26px;font-size:12px">Testbed: Mininet + Open vSwitch (OpenFlow 1.3), simulated Modbus/TCP
+pump-station PLC. The pipeline is a simplified first-order line-pack model (pressure rises while the booster pump
+delivers more than the terminal offtake). All figures above were measured live during this incident.</p>
+</div></body></html>

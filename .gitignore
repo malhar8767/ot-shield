@@ -13,10 +13,7 @@ data/
 *.pcapng
 *.npz
 
-# Trained weights & logs
-models/*.pt
-models/*.joblib
-models/*.pkl
+# Trained weights are committed (models/, ~4.6 MB) so a clone runs without retraining
 *.log
 /tmp/otshield/
 
@@ -31,3 +28,5 @@ reports/e2e_logs/alerts.jsonl
 reports/training/cm_*_ep*.png
 showcase/
 .vercel/
+# reports from local demo sessions (examples live in reports/incidents/samples/)
+reports/incidents/INC-*

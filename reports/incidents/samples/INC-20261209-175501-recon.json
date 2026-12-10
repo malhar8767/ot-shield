@@ -1,0 +1,783 @@
+{
+ "id": "INC-20261209-175501-recon",
+ "generated": 1796838930.202876,
+ "kind": "recon",
+ "aborted": false,
+ "scenario": {
+  "name": "Petrol product pipeline - booster pump station PS-1",
+  "product": "Petrol (gasoline)",
+  "maop_bar": 70.0,
+  "pump_flow_m3h": 850.0,
+  "offtake_m3h": 283.0,
+  "segment": "Refinery tank farm -> 42 km, 16-inch line -> Distribution terminal"
+ },
+ "attack": {
+  "title": "Reconnaissance - Modbus unit-ID, register and function-code sweep",
+  "what": "The attacker scans unit IDs, register ranges and unusual function codes to map the PLC: the classic first step before a targeted manipulation attack.",
+  "mitre": [
+   [
+    "T0846",
+    "Remote System Discovery"
+   ],
+   [
+    "T0888",
+    "Remote System Information Discovery"
+   ]
+  ],
+  "consequence": "No direct physical effect, but it reveals which registers control the pump and the trip setpoint, preparing a later write attack.",
+  "attacker_ip": "10.0.0.66",
+  "target_ip": "10.0.0.20",
+  "start": 1796838901.8368564,
+  "end": 1796838921.3334658,
+  "duration_s": 19.5
+ },
+ "mode": "ALERT_ONLY",
+ "mode_text": "Defence OFF (detect and alert only)",
+ "verdict": "DETECTED - NOT BLOCKED (defence OFF)",
+ "verdict_class": "serious",
+ "detection": {
+  "detected": true,
+  "time_to_detect_s": -0.61,
+  "first_class": "flood_dos",
+  "first_confidence": 0.9999,
+  "first_probs": {
+   "benign": 0.0001,
+   "recon": 0.0,
+   "unauthorized_write": 0.0,
+   "flood_dos": 0.9999
+  },
+  "alerts": 6303,
+  "class_counts": {
+   "flood_dos": 6292,
+   "recon": 11
+  },
+  "expected_class": "recon",
+  "top_class": "flood_dos",
+  "accuracy_pct": 0.2,
+  "alerts_before_containment": 6303,
+  "alerts_after_containment": 0,
+  "class_counts_after": {},
+  "mean_confidence": 0.9999,
+  "latency_ms_mean": 3.8,
+  "latency_ms_p95": 5.6,
+  "windows_analysed": 6114,
+  "packets_seen": 11216,
+  "false_alerts_other_hosts": 0
+ },
+ "response": {
+  "actions": [],
+  "time_to_mitigate_s": null,
+  "max_tier": null,
+  "flows": "",
+  "hmi_restore": false
+ },
+ "scrubber": {
+  "blocked": 0,
+  "forwarded": 0,
+  "by_fc": {}
+ },
+ "process": {
+  "baseline_pct": 48.4,
+  "peak_pct": 70.2,
+  "peak_bar": 49.1,
+  "overpressure": false,
+  "seconds_above_maop": 0.0,
+  "seconds_above_normal_trip": 0.2,
+  "pump_forced_manual": false,
+  "max_trip_setpoint_pct": 70,
+  "trip_tampered": false,
+  "final": {
+   "pct": 53.4,
+   "bar": 37.4,
+   "pump_on": false,
+   "manual": false,
+   "trip_pct": 70
+  },
+  "samples": [
+   [
+    0.0,
+    48.8
+   ],
+   [
+    0.25,
+    48.4
+   ],
+   [
+    0.51,
+    48.0
+   ],
+   [
+    0.77,
+    47.6
+   ],
+   [
+    1.03,
+    46.8
+   ],
+   [
+    1.28,
+    46.4
+   ],
+   [
+    1.54,
+    46.0
+   ],
+   [
+    1.79,
+    45.2
+   ],
+   [
+    2.05,
+    44.8
+   ],
+   [
+    2.31,
+    44.4
+   ],
+   [
+    2.57,
+    44.0
+   ],
+   [
+    2.83,
+    43.2
+   ],
+   [
+    3.08,
+    42.8
+   ],
+   [
+    3.34,
+    42.4
+   ],
+   [
+    3.6,
+    42.0
+   ],
+   [
+    3.86,
+    41.2
+   ],
+   [
+    4.11,
+    40.8
+   ],
+   [
+    4.37,
+    40.4
+   ],
+   [
+    4.62,
+    40.0
+   ],
+   [
+    4.87,
+    39.2
+   ],
+   [
+    5.13,
+    38.8
+   ],
+   [
+    5.38,
+    38.4
+   ],
+   [
+    5.63,
+    37.6
+   ],
+   [
+    5.88,
+    37.2
+   ],
+   [
+    6.13,
+    36.8
+   ],
+   [
+    6.39,
+    36.4
+   ],
+   [
+    5.68,
+    36.0
+   ],
+   [
+    5.93,
+    36.0
+   ],
+   [
+    6.18,
+    36.0
+   ],
+   [
+    6.43,
+    36.0
+   ],
+   [
+    6.68,
+    36.0
+   ],
+   [
+    6.93,
+    33.2
+   ],
+   [
+    7.18,
+    32.8
+   ],
+   [
+    7.43,
+    32.4
+   ],
+   [
+    7.69,
+    32.0
+   ],
+   [
+    7.94,
+    31.2
+   ],
+   [
+    8.19,
+    30.8
+   ],
+   [
+    8.44,
+    30.4
+   ],
+   [
+    8.7,
+    30.0
+   ],
+   [
+    8.95,
+    31.6
+   ],
+   [
+    9.2,
+    32.4
+   ],
+   [
+    9.45,
+    33.2
+   ],
+   [
+    9.7,
+    34.0
+   ],
+   [
+    9.95,
+    35.6
+   ],
+   [
+    10.2,
+    36.4
+   ],
+   [
+    10.45,
+    37.2
+   ],
+   [
+    10.7,
+    38.0
+   ],
+   [
+    10.96,
+    39.6
+   ],
+   [
+    11.21,
+    40.4
+   ],
+   [
+    11.46,
+    41.2
+   ],
+   [
+    11.71,
+    42.0
+   ],
+   [
+    11.96,
+    43.6
+   ],
+   [
+    12.21,
+    44.4
+   ],
+   [
+    12.46,
+    45.2
+   ],
+   [
+    12.71,
+    46.0
+   ],
+   [
+    12.96,
+    46.8
+   ],
+   [
+    13.21,
+    48.4
+   ],
+   [
+    13.47,
+    49.2
+   ],
+   [
+    13.72,
+    50.0
+   ],
+   [
+    13.97,
+    50.8
+   ],
+   [
+    14.22,
+    52.4
+   ],
+   [
+    14.47,
+    53.2
+   ],
+   [
+    14.72,
+    54.0
+   ],
+   [
+    14.97,
+    54.8
+   ],
+   [
+    15.22,
+    56.4
+   ],
+   [
+    15.47,
+    57.2
+   ],
+   [
+    15.72,
+    58.0
+   ],
+   [
+    15.97,
+    58.8
+   ],
+   [
+    16.23,
+    60.4
+   ],
+   [
+    16.48,
+    61.2
+   ],
+   [
+    16.73,
+    62.0
+   ],
+   [
+    16.98,
+    62.8
+   ],
+   [
+    17.23,
+    64.4
+   ],
+   [
+    17.48,
+    65.2
+   ],
+   [
+    17.73,
+    66.0
+   ],
+   [
+    17.98,
+    66.8
+   ],
+   [
+    18.23,
+    68.4
+   ],
+   [
+    18.49,
+    69.2
+   ],
+   [
+    18.74,
+    70.0
+   ],
+   [
+    18.99,
+    70.2
+   ],
+   [
+    19.24,
+    69.8
+   ],
+   [
+    19.49,
+    69.0
+   ],
+   [
+    19.75,
+    68.6
+   ],
+   [
+    20.0,
+    68.2
+   ],
+   [
+    20.25,
+    67.8
+   ],
+   [
+    20.51,
+    67.0
+   ],
+   [
+    20.76,
+    66.6
+   ],
+   [
+    21.01,
+    66.2
+   ],
+   [
+    21.26,
+    65.8
+   ],
+   [
+    21.51,
+    65.0
+   ],
+   [
+    21.76,
+    64.6
+   ],
+   [
+    22.01,
+    64.2
+   ],
+   [
+    22.26,
+    63.8
+   ],
+   [
+    22.51,
+    63.0
+   ],
+   [
+    22.76,
+    62.6
+   ],
+   [
+    23.01,
+    62.2
+   ],
+   [
+    23.27,
+    61.8
+   ],
+   [
+    23.52,
+    61.0
+   ],
+   [
+    23.77,
+    60.6
+   ],
+   [
+    24.02,
+    60.2
+   ],
+   [
+    24.27,
+    59.8
+   ],
+   [
+    24.52,
+    59.0
+   ],
+   [
+    24.78,
+    58.6
+   ],
+   [
+    25.03,
+    58.2
+   ],
+   [
+    25.28,
+    57.8
+   ],
+   [
+    25.53,
+    57.4
+   ],
+   [
+    25.78,
+    56.6
+   ],
+   [
+    26.03,
+    56.2
+   ],
+   [
+    26.28,
+    55.8
+   ],
+   [
+    26.53,
+    55.4
+   ],
+   [
+    26.79,
+    54.6
+   ],
+   [
+    27.04,
+    54.2
+   ],
+   [
+    27.29,
+    53.8
+   ],
+   [
+    27.54,
+    53.4
+   ]
+  ],
+  "detect_t": -0.61,
+  "mitigate_t": null
+ },
+ "availability": {
+  "hmi_polls": 56,
+  "hmi_failed": 0,
+  "hmi_success_pct": 100.0
+ },
+ "evidence": {
+  "alerts": [
+   {
+    "ts": 1796838901.2220051,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9999
+    },
+    "first_pkt_ts": 1796838901.1943023,
+    "last_pkt_ts": 1796838901.2173018,
+    "latency_ms": 4.7,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.2259452,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9999
+    },
+    "first_pkt_ts": 1796838901.1996355,
+    "last_pkt_ts": 1796838901.2223382,
+    "latency_ms": 3.61,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.2305386,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.0,
+     "unauthorized_write": 0.0001,
+     "flood_dos": 0.9998
+    },
+    "first_pkt_ts": 1796838901.2116315,
+    "last_pkt_ts": 1796838901.2265851,
+    "latency_ms": 3.95,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.2347205,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9999
+    },
+    "first_pkt_ts": 1796838901.2164867,
+    "last_pkt_ts": 1796838901.2312212,
+    "latency_ms": 3.5,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.2388427,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9999
+    },
+    "first_pkt_ts": 1796838901.2173018,
+    "last_pkt_ts": 1796838901.2356262,
+    "latency_ms": 3.22,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.2425349,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9999
+    },
+    "first_pkt_ts": 1796838901.2223382,
+    "last_pkt_ts": 1796838901.23939,
+    "latency_ms": 3.14,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.246383,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9999
+    },
+    "first_pkt_ts": 1796838901.2265851,
+    "last_pkt_ts": 1796838901.2429109,
+    "latency_ms": 3.47,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.249983,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 1.0,
+    "probs": {
+     "benign": 0.0,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9999
+    },
+    "first_pkt_ts": 1796838901.2312212,
+    "last_pkt_ts": 1796838901.2466495,
+    "latency_ms": 3.33,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.2534094,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9998,
+    "probs": {
+     "benign": 0.0002,
+     "recon": 0.0,
+     "unauthorized_write": 0.0001,
+     "flood_dos": 0.9997
+    },
+    "first_pkt_ts": 1796838901.2356262,
+    "last_pkt_ts": 1796838901.2502682,
+    "latency_ms": 3.14,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.2570717,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9999
+    },
+    "first_pkt_ts": 1796838901.23939,
+    "last_pkt_ts": 1796838901.2541335,
+    "latency_ms": 2.94,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.2608752,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9999
+    },
+    "first_pkt_ts": 1796838901.2429109,
+    "last_pkt_ts": 1796838901.2577126,
+    "latency_ms": 3.16,
+    "tier": null
+   },
+   {
+    "ts": 1796838901.2645721,
+    "src": "10.0.0.66",
+    "dst": "10.0.0.20",
+    "cls": "flood_dos",
+    "p": 0.9999,
+    "probs": {
+     "benign": 0.0001,
+     "recon": 0.0,
+     "unauthorized_write": 0.0,
+     "flood_dos": 0.9998
+    },
+    "first_pkt_ts": 1796838901.2502682,
+    "last_pkt_ts": 1796838901.261146,
+    "latency_ms": 3.43,
+    "tier": null
+   }
+  ],
+  "other_alerts": []
+ },
+ "summary": [
+  "At 17:55:01 host 10.0.0.66 launched a 20-second recon attack against the pump-station PLC (10.0.0.20) while the system was in mode: Defence OFF (detect and alert only).",
+  "The AI sensor (Hybrid CNN + Transformer) raised its first alert -0.61 s after the attack started, classifying it as flood / denial of service with 100 % confidence. Before containment it raised 6303 alerts, 0 % of them with the correct class (reconnaissance). Mean model latency 3.8 ms per window.",
+  "Defence was OFF, so no OpenFlow rule was installed: the attacker's commands reached the PLC.",
+  "The operator HMI completed 100.0 % of its 56 polls during the incident, so legitimate operations continued."
+ ],
+ "recommendations": [
+  "Switch defence ON: in this run the attack was detected but nothing stopped it.",
+  "Treat reconnaissance as an early warning: keep the source under TIER 1 watch and review its history.",
+  "Disable unused Modbus unit IDs and function codes on the PLC.",
+  "Review the source host 10.0.0.66: how did an unknown device join the control network? Check switch-port security / NAC."
+ ]
+}
