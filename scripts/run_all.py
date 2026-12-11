@@ -114,11 +114,15 @@ class Controller:
             r = incident_report.build(inc, self.paths)
             out = incident_report.save(r)
             self.last_report = r["id"]
-            self.event(f"Incident report {r['id']} ready - verdict: {r['verdict']}", "report")
+            v = r["verdict"]
+            plain = ("caught and stopped" if v.startswith("DETECTED AND CONTAINED") else
+                     "harm was done: pressure went over the safe limit" if v.startswith("IMPACT") else
+                     "the attack was missed" if v.startswith("NOT DETECTED") else "caught, no blocking needed")
+            self.event(f"Incident report {r['id']} is ready: {plain}", "report")
             log(f"incident report written: {out}")
         except Exception as exc:  # never let reporting break the demo
             log(f"incident report failed: {exc!r}")
-            self.event(f"Incident report failed: {exc}", "alert")
+            self.event(f"The incident report could not be written: {exc}", "alert")
 
     def tick_incident(self) -> None:
         inc = self.incident
@@ -127,8 +131,8 @@ class Controller:
         if inc["end"] is None and not (self.attack and self.attack.poll() is None):
             inc["end"] = time.time()
             self.attack_kind = None
-            self.event(f"{inc['kind'].capitalize()} attack finished - collecting evidence for the incident report "
-                       f"({self.settle_sec:.0f} s)", "info")
+            name = {"write": "Pump take-over", "flood": "Message flood", "recon": "Spying scan"}.get(inc["kind"], inc["kind"].capitalize())
+            self.event(f"{name} attack finished. Collecting evidence for the incident report ({self.settle_sec:.0f} s)", "info")
         elif inc["end"] is not None and time.time() - inc["end"] >= self.settle_sec:
             self.close_incident()
 
@@ -208,7 +212,7 @@ class Controller:
             if kind not in ATTACKS:
                 return True
             if self.attack and self.attack.poll() is None:
-                self.event(f"Ignored: {self.attack_kind} attack still running")
+                self.event(f"Please wait: a {self.attack_kind} attack is still running")
                 return True
             if self.incident:  # previous incident still settling: report it now
                 self.close_incident()
@@ -220,17 +224,18 @@ class Controller:
             self.attack = self.net.get("attacker").popen(
                 [PY, "-m", mod, "--target", self.plc_ip, "--duration", str(dur)], env=ENV)
             self.attack_kind, self.attack_until = kind, time.time() + dur
-            self.event(f"Attacker (10.0.0.66) launched a {kind} attack ({dur} s)", "attack")
+            what = {"write": "a pump take-over", "flood": "a message flood", "recon": "a spying scan"}.get(kind, f"a {kind}")
+            self.event(f"The hacker (10.0.0.66) launched {what} attack ({dur} s)", "attack")
         elif cmd == "reset":
             self.reset_plant()
-            self.event("Plant reset: line pressure 50 % of MAOP, automatic control, trip 70 %, all OpenFlow mitigations removed", "good")
+            self.event("Plant reset: pressure back to 50 % of the safe limit, automatic control, safety cut-off at 70 %, all blocks removed", "good")
         elif cmd.startswith("mode_"):
             mode = cmd.split("_", 1)[1]
             if mode in ("OTSHIELD", "ALERT_ONLY", "BLOCK_HOST"):
                 self.mode = mode
                 self.reset_plant()
                 self.start_sensor()
-                self.event(f"Defence {'ON (OT-Shield tiered response)' if mode == 'OTSHIELD' else 'OFF (alerts only)' if mode == 'ALERT_ONLY' else 'BLOCK_HOST baseline'}; plant reset", "good" if mode == "OTSHIELD" else "alert")
+                self.event(f"Defence {'ON (OT-Shield blocks attacks automatically)' if mode == 'OTSHIELD' else 'OFF (the AI only raises alarms)' if mode == 'ALERT_ONLY' else 'in simple block-everything mode'}; plant reset", "good" if mode == "OTSHIELD" else "alert")
         return True
 
     # -- main -----------------------------------------------------------------------
@@ -248,7 +253,7 @@ class Controller:
             self.start_sensor()
             self.start_dashboard()
             self.start_webui()
-            self.event("OT-Shield ready: pipeline pump station running, AI sensor watching, defence ON", "good")
+            self.event("OT-Shield is ready: the pump station is running, the AI sensor is watching, defence is ON", "good")
             log("OT-Shield is running. Demo UI: http://localhost:8080 ; close this window or run 'Stop OT-Shield' to quit.")
             alive = True
             while alive:

@@ -158,6 +158,7 @@ header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-
 #feed .pa { display: inline-block; width: 70px; height: 8px; background: #0b1424; border-radius: 3px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
 #feed .pa i { display: block; height: 100%; }
 .feedwrap { max-height: 430px; overflow-y: auto; }
+#feed th, #feed td { white-space: nowrap; } #feed td:nth-child(2) { white-space: normal; min-width: 150px; }
 
 /* timeline + reports */
 #timeline { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; }
@@ -237,6 +238,7 @@ footer { color: var(--ink-3); font-size: 12px; margin-top: 8px; text-align: cent
 @media (max-width: 900px) { .tiles { grid-template-columns: 1fr 1fr; } .attacks.three, .n1, .rp { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .topnav .brand small { display: none; } .tab { padding: 8px 10px; }
   #story { flex-wrap: wrap; font-size: 16px; } #story-txt { flex: 1 1 100%; } #story a { margin-left: 0; } }
+.tech { color: var(--ink-3); font-size: .82em; font-weight: 500; text-transform: none; letter-spacing: 0; }
 </style>
 </head>
 <body>
@@ -274,7 +276,7 @@ footer { color: var(--ink-3); font-size: 12px; margin-top: 8px; text-align: cent
 
     <div class="card">
       <h2>The pipeline: booster pump station PS-1 <span class="q" data-tip="The PLC controls a booster pump that pushes petrol from the refinery tank farm through a 42 km pipeline to a distribution terminal. It starts the pump when line pressure falls below 30 % of MAOP and stops it at the 70 % trip. An attacker who forces the pump on and raises the trip can push pressure above MAOP: in a real line that risks rupture, spill and fire.">?</span></h2>
-      <p class="explain">Live values from the simulated PLC. Petrol flows left → right while the pump runs; the pipe turns amber when pressure is high and red above the safe limit.</p>
+      <p class="explain">Live values from the simulated pump controller. Petrol flows left → right while the pump runs; the pipe turns amber when pressure is high and red above the safe limit.</p>
       <svg id="pid" viewBox="0 0 1100 285" role="img" aria-label="Pipeline process diagram"></svg>
     </div>
 
@@ -330,43 +332,43 @@ footer { color: var(--ink-3); font-size: 12px; margin-top: 8px; text-align: cent
     <p class="lead">How the factory network is wired, and how OT-Shield reacts when it sees an attack.</p>
     <div class="row n1">
       <div class="card">
-        <h2>Control network: Mininet + Open vSwitch <span class="q" data-tip="Six virtual hosts on one OpenFlow 1.3 switch. The switch mirrors every packet to the AI sensor. OT-Shield changes how the switch forwards the attacker's traffic by installing OpenFlow rules: TIER 2 rewrites it towards the scrubber, TIER 3 drops it.">?</span></h2>
-        <p class="explain">Dots show which path traffic takes (illustrative: real rates reach thousands of packets/s).</p>
+        <h2>The factory network <span class="tech">· Mininet + Open vSwitch</span> <span class="q" data-tip="Six virtual hosts on one OpenFlow 1.3 switch. The switch mirrors every packet to the AI sensor. OT-Shield changes how the switch forwards the attacker's traffic by installing OpenFlow rules: TIER 2 rewrites it towards the scrubber, TIER 3 drops it.">?</span></h2>
+        <p class="explain">Dots show which way messages travel (illustrative: real traffic is thousands of messages a second).</p>
         <svg id="net" viewBox="0 0 640 450" role="img" aria-label="Network map"></svg>
         <div class="legend">
-          <span><i style="background:#22c55e"></i>legitimate Modbus (HMI polling)</span>
-          <span><i style="background:#ec4647"></i>attack traffic</span>
-          <span><i style="background:#f47230"></i>steered to scrubber (TIER 2)</span>
-          <span><i style="background:#338ced"></i>port mirror to AI sensor</span>
+          <span><i style="background:#22c55e"></i>normal messages from the operator screen</span>
+          <span><i style="background:#ec4647"></i>the hacker's messages</span>
+          <span><i style="background:#f47230"></i>sent through the safety filter (Tier 2)</span>
+          <span><i style="background:#338ced"></i>copy of all traffic sent to the AI</span>
         </div>
       </div>
 
       <div class="card">
-        <h2>How OT-Shield decides, live <span class="q" data-tip="The sensor never uses IP addresses, ports or transaction IDs as features: it judges the behaviour of the Modbus messages themselves, so it would still catch an attacker who spoofs a trusted address.">?</span></h2>
-        <p class="explain">Every mirrored packet goes through these stages. Stages light up when the model flags an attack.</p>
+        <h2>How OT-Shield decides, step by step <span class="q" data-tip="The sensor never uses IP addresses, ports or transaction IDs as features: it judges the behaviour of the Modbus messages themselves, so it would still catch an attacker who spoofs a trusted address.">?</span></h2>
+        <p class="explain">Every message goes through these six steps. Steps light up when the AI spots an attack.</p>
         <div class="stages">
-          <div class="stage" id="st1"><span class="n">1</span><span>Port mirror capture<span class="d">s1 copies every packet to the sensor</span></span><span class="c" id="c1">0</span></div>
-          <div class="stage" id="st2"><span class="n">2</span><span>Modbus parser<span class="d">TCP stream → Modbus messages (ADUs)</span></span><span class="c" id="c2">0</span></div>
-          <div class="stage" id="st3"><span class="n">3</span><span>Sliding window<span class="d">last 32 messages per conversation, every 8</span></span><span class="c" id="c3">0</span></div>
-          <div class="stage" id="st4"><span class="n">4</span><span>Hybrid CNN + Transformer<span class="d">P(benign / recon / write / flood)</span></span><span class="c" id="c4">benign</span></div>
-          <div class="stage" id="st5"><span class="n">5</span><span>Response policy<span class="d">confidence + class + history → tier</span></span><span class="c" id="c5">–</span></div>
-          <div class="stage" id="st6"><span class="n">6</span><span>OpenFlow rule on s1<span class="d">ovs-ofctl add-flow (priority 150 / 200)</span></span><span class="c" id="c6">none</span></div>
+          <div class="stage" id="st1"><span class="n">1</span><span>Copy every message<span class="d">the switch sends a copy of all traffic to the AI · port mirror</span></span><span class="c" id="c1">0</span></div>
+          <div class="stage" id="st2"><span class="n">2</span><span>Read the messages<span class="d">turn raw network data into factory control messages · Modbus parser</span></span><span class="c" id="c2">0</span></div>
+          <div class="stage" id="st3"><span class="n">3</span><span>Look at the last 32 messages<span class="d">for each conversation, refreshed every 8 messages · sliding window</span></span><span class="c" id="c3">0</span></div>
+          <div class="stage" id="st4"><span class="n">4</span><span>AI judges them<span class="d">normal, spying, fake commands or flood? · CNN + Transformer</span></span><span class="c" id="c4">benign</span></div>
+          <div class="stage" id="st5"><span class="n">5</span><span>Choose a response<span class="d">how sure is the AI, and what kind of attack → watch, filter or block</span></span><span class="c" id="c5">–</span></div>
+          <div class="stage" id="st6"><span class="n">6</span><span>Apply it on the switch<span class="d">a blocking rule is added · OpenFlow</span></span><span class="c" id="c6">none</span></div>
         </div>
         <div class="probs" id="probs"></div>
         <div class="ladder">
-          <div class="rung" data-t="NONE"><b>TIER 0</b>Normal: forwarded, monitored by AI</div>
-          <div class="rung" data-t="TIER1"><b>TIER 1</b>Watch: flagged and logged, still forwarded (low confidence)</div>
-          <div class="rung" data-t="TIER2"><b>TIER 2</b>Scrub: steered to Modbus scrubber; reads OK, writes blocked</div>
-          <div class="rung" data-t="TIER3"><b>TIER 3</b>Isolate: every packet from the host dropped at the switch</div>
+          <div class="rung" data-t="NONE"><b>Normal</b>Allowed through, the AI keeps watching · Tier 0</div>
+          <div class="rung" data-t="TIER1"><b>Watching</b>Looks suspicious: logged, still allowed through · Tier 1</div>
+          <div class="rung" data-t="TIER2"><b>Filtering</b>Sent through the safety filter: questions answered, commands blocked · Tier 2</div>
+          <div class="rung" data-t="TIER3"><b>Blocked</b>Everything from this computer is dropped at the switch · Tier 3</div>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <h2>Defence actions and numbers</h2>
+      <h2>What the defence is doing</h2>
       <div class="kpis kpis-2">
-        <div class="kpi"><div class="v" id="k-lat">–</div><div class="l">model latency <span class="q" data-tip="Average time from the last packet of a window to the alert (parsing + inference), over the latest alerts.">?</span></div></div>
-        <div class="kpi"><div class="v" id="k-alerts">0</div><div class="l">alerts since reset <span class="q" data-tip="Windows the model scored as attack (P ≥ 0.5). The timeline shows at most one per host every 8 s.">?</span></div></div>
+        <div class="kpi"><div class="v" id="k-lat">–</div><div class="l">AI decision time <span class="q" data-tip="Average time from the last packet of a window to the alert (parsing + inference), over the latest alerts.">?</span></div></div>
+        <div class="kpi"><div class="v" id="k-alerts">0</div><div class="l">AI alarms since reset <span class="q" data-tip="Windows the model scored as attack (P ≥ 0.5). The timeline shows at most one per host every 8 s.">?</span></div></div>
       </div>
       <div id="mits"></div>
     </div>
@@ -377,21 +379,21 @@ footer { color: var(--ink-3); font-size: 12px; margin-top: 8px; text-align: cent
     <p class="lead">The evidence: what the AI actually looked at, and how it decided whether each conversation is safe or an attack.</p>
     <div class="row r4">
       <div class="card">
-        <h2>Inside the AI model: what it sees and what it decides, live <span class="q" data-tip="For every client→PLC conversation the sensor keeps the last 32 Modbus messages (a window). Every 8 new messages, the Hybrid CNN + Transformer outputs four probabilities. Each coloured cell below is one message the model actually looked at. It uses only the content and timing of the Modbus messages, never the IP addresses.">?</span></h2>
-        <p class="explain">One card per conversation. The strip is the exact window of 32 Modbus messages the model judged last (tall cells = requests, short = replies). The bar shows its output probabilities.</p>
+        <h2>What the AI looked at, and what it decided <span class="q" data-tip="For every client→PLC conversation the sensor keeps the last 32 Modbus messages (a window). Every 8 new messages, the Hybrid CNN + Transformer outputs four probabilities. Each coloured cell below is one message the model actually looked at. It uses only the content and timing of the Modbus messages, never the IP addresses.">?</span></h2>
+        <p class="explain">One card per conversation. The row of boxes is the last 32 messages the AI judged (tall box = a message sent, short box = a reply). The coloured bar shows how sure it is of each answer.</p>
         <div class="keyrow">
-          <span><i style="background:#338ced"></i>read request (FC1-4)</span><span><i style="background:#ec4647"></i>write request (FC5/6/15/16)</span>
-          <span><i style="background:#a78bfa"></i>unusual function code</span><span><i style="background:#4b5b7e"></i>normal reply</span><span><i style="background:#f2a600"></i>error reply (exception)</span>
+          <span><i style="background:#338ced"></i>question (reads a value)</span><span><i style="background:#ec4647"></i>command (changes something)</span>
+          <span><i style="background:#a78bfa"></i>unusual message</span><span><i style="background:#4b5b7e"></i>normal reply</span><span><i style="background:#f2a600"></i>refused reply</span>
         </div>
         <div class="keyrow">
-          <span><i style="background:#22c55e"></i>P(benign)</span><span><i style="background:#a78bfa"></i>P(recon)</span><span><i style="background:#ec4647"></i>P(unauthorized write)</span><span><i style="background:#f47230"></i>P(flood)</span>
+          <span><i style="background:#22c55e"></i>normal</span><span><i style="background:#a78bfa"></i>spying</span><span><i style="background:#ec4647"></i>fake commands</span><span><i style="background:#f47230"></i>message flood</span>
         </div>
         <div id="convs"><div class="empty">Waiting for the first window (32 messages)…</div></div>
       </div>
       <div class="card">
-        <h2>Live decision feed <span class="q" data-tip="Every inference the model makes, newest first, including the benign ones. P(attack) = 1 - P(benign). An alert is raised when P(attack) ≥ 0.5; the policy then picks the response tier.">?</span></h2>
-        <p class="explain">Every window the model classified, newest first. Rows turn red when P(attack) ≥ 0.5 and an alert is raised.</p>
-        <div class="feedwrap"><table id="feed"><thead><tr><th>time</th><th>conversation</th><th>verdict</th><th>P(attack)</th><th>infer</th></tr></thead><tbody></tbody></table></div>
+        <h2>Every decision the AI made <span class="q" data-tip="Every inference the model makes, newest first, including the benign ones. P(attack) = 1 - P(benign). An alert is raised when P(attack) ≥ 0.5; the policy then picks the response tier.">?</span></h2>
+        <p class="explain">Every batch of messages the AI judged, newest first. Rows turn red when the AI is at least 50 % suspicious and raises an alarm.</p>
+        <div class="feedwrap"><table id="feed"><thead><tr><th>time</th><th>who → whom</th><th>AI verdict</th><th>suspicion</th><th>decision time</th></tr></thead><tbody></tbody></table></div>
       </div>
     </div>
   </section>
@@ -407,7 +409,7 @@ footer { color: var(--ink-3); font-size: 12px; margin-top: 8px; text-align: cent
       </div>
       <div class="card">
         <h2>Line pressure, last 3 minutes</h2>
-        <p class="explain">% of MAOP. Red dashed = MAOP (70 bar). Amber dotted = normal trip (70 %). Shaded = attack running.</p>
+        <p class="explain">% of the safe limit. Red dashed = safe limit (70 bar). Amber dotted = normal safety cut-off (70 %). Shaded = attack running.</p>
         <svg id="chart" viewBox="0 0 420 230" width="100%" role="img" aria-label="Line pressure history"></svg>
       </div>
     </div>
@@ -419,22 +421,22 @@ footer { color: var(--ink-3); font-size: 12px; margin-top: 8px; text-align: cent
 <div class="modal" id="m-report"><div class="mbox" id="m-report-body"></div></div>
 <div class="modal" id="m-help"><div class="mbox">
   <h3>How to read this demo</h3>
-  <p class="muted">A simulated petrol pipeline pump station is controlled by a PLC over Modbus/TCP, a protocol with no authentication: anyone on the network can send it commands. OT-Shield watches the traffic with an AI model and, when it sees an attack, reprograms the network switch to contain the attacker without stopping legitimate operators.</p>
+  <p class="muted">A pretend petrol pipeline pump station is run by a small computer (the pump controller) that obeys every message it receives, with no passwords. A hacker on the network could tell it to do anything. OT-Shield uses an AI to watch all the messages. When it spots an attack, it tells the network switch to filter or block the hacker, without stopping the real operators.</p>
   <dl class="gloss">
-    <dt>PLC (Programmable Logic Controller)</dt><dd>The industrial computer that runs the booster pump. Here: 10.0.0.20.</dd>
-    <dt>HMI (Human-Machine Interface)</dt><dd>The operator's screen; it polls the PLC every 500 ms. Here: 10.0.0.10. It is allow-listed and never blocked.</dd>
-    <dt>Modbus/TCP</dt><dd>Industrial protocol: read/write coils (on/off) and registers (numbers). FC1–4 read, FC5/6/15/16 write.</dd>
-    <dt>MAOP</dt><dd>Maximum Allowable Operating Pressure: 70 bar here. Above it the pipe may rupture.</dd>
-    <dt>High-pressure trip</dt><dd>The PLC stops the pump when pressure exceeds this setpoint (normally 70 % of MAOP).</dd>
-    <dt>Line pack</dt><dd>Pressure rises when more petrol is pumped in than is taken out at the terminal.</dd>
-    <dt>SDN / OpenFlow</dt><dd>Software can change the switch's forwarding rules. OT-Shield installs rules to redirect (TIER 2) or drop (TIER 3) the attacker.</dd>
-    <dt>Modbus scrubber</dt><dd>A filtering proxy (10.0.0.50): it forwards read requests to the PLC and rejects writes with a Modbus exception.</dd>
-    <dt>Hybrid CNN + Transformer</dt><dd>The AI model: a CNN reads byte patterns inside each Modbus message; a Transformer looks at the sequence of 32 messages. Output: probabilities for benign / recon / unauthorized write / flood.</dd>
-    <dt>Window</dt><dd>32 consecutive Modbus messages of one client↔PLC conversation, re-evaluated every 8 messages.</dd>
-    <dt>MITRE ATT&amp;CK for ICS</dt><dd>Public catalogue of attacker techniques against industrial systems; each attack and report is mapped to it.</dd>
+    <dt>Pump controller <span class="tech">· PLC</span></dt><dd>The industrial computer that runs the booster pump (here 10.0.0.20).</dd>
+    <dt>Operator screen <span class="tech">· HMI</span></dt><dd>The screen the real operators use. It asks the controller for readings every half second (10.0.0.10) and is never blocked.</dd>
+    <dt>Factory control messages <span class="tech">· Modbus/TCP</span></dt><dd>The simple, old language machines use: "read this value" (a question) or "change this value" (a command).</dd>
+    <dt>Safe limit <span class="tech">· MAOP</span></dt><dd>The highest pressure the pipe may safely carry (70 bar here). Above it the pipe could burst.</dd>
+    <dt>Safety cut-off <span class="tech">· high-pressure trip</span></dt><dd>The pressure at which the controller switches the pump off (normally 70 % of the safe limit). The hacker raises it to 100 %.</dd>
+    <dt>Pressure build-up <span class="tech">· line pack</span></dt><dd>Pressure rises when more petrol is pumped in than is taken out at the far end.</dd>
+    <dt>Network switch <span class="tech">· SDN / OpenFlow</span></dt><dd>The box all computers plug into. Software can change its rules, so OT-Shield can redirect or drop the hacker's messages.</dd>
+    <dt>Safety filter <span class="tech">· Modbus scrubber</span></dt><dd>A checkpoint (10.0.0.50). It lets questions through to the controller and refuses commands.</dd>
+    <dt>The AI <span class="tech">· Hybrid CNN + Transformer</span></dt><dd>It reads the last 32 messages of each conversation and says how likely each is: normal, spying, fake commands or a flood.</dd>
+    <dt>Watching, Filtering, Blocked <span class="tech">· Tier 1, 2, 3</span></dt><dd>OT-Shield's three responses, from gentle to strict: keep an eye on it, filter out the commands, or cut the hacker off completely.</dd>
+    <dt>Attack names <span class="tech">· MITRE ATT&amp;CK for ICS</span></dt><dd>A public catalogue of attacker techniques against industrial systems. Each attack here is mapped to it in the full reports.</dd>
   </dl>
   <h3 style="margin-top:18px">Suggested 4-minute demo</h3>
-  <ol class="muted"><li>Defence OFF → Unauthorized write: pressure rises past MAOP. Wait for the report.</li><li>Defence ON (resets the plant) → Unauthorized write: TIER 2, writes blocked, pressure stays safe.</li><li>Modbus flood: TIER 3, attacker isolated, HMI polls still 100 %.</li><li>Open the reports and compare OFF vs ON.</li></ol>
+  <ol class="muted"><li>Defence OFF, then "Take over the pump": the pressure goes past the safe limit. Wait for the report.</li><li>Defence ON (this resets the plant), then "Take over the pump" again: the hacker's commands are filtered and the pressure stays safe.</li><li>"Flood the controller": the hacker is blocked and the operator screen keeps working.</li><li>Open the Reports page and compare Defence OFF with Defence ON.</li></ol>
   <div class="mfoot"><button class="btn primary" data-close>Got it</button></div>
 </div></div>
 
@@ -443,9 +445,12 @@ const $ = (id) => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let S = null, REPORTS = [], seenReport;  // seenReport undefined until the first poll
-const CLS = { benign: "benign", recon: "reconnaissance", unauthorized_write: "unauthorized write", flood_dos: "flood / DoS" };
+const CLS = { benign: "normal", recon: "spying scan", unauthorized_write: "fake commands", flood_dos: "message flood" };
 const TIERC = { TIER1: "#f2a600", TIER2: "#f47230", TIER3: "#ec4647" };
-const KIND = { write: "Unauthorized write", flood: "Modbus flood", recon: "Reconnaissance" };
+const TIERN = { TIER1: "Watching", TIER2: "Filtering", TIER3: "Blocked" };
+const tierName = (t) => TIERN["TIER" + String(t).replace("TIER", "")] || String(t);
+const KIND = { write: "Pump take-over", flood: "Message flood", recon: "Spying scan" };
+const plainVerdict = (v) => v.startsWith("DETECTED AND CONTAINED") ? "Caught and stopped" : v.startsWith("IMPACT") ? "Harm done" : v.startsWith("NOT DETECTED") ? "Missed" : "Caught, no block needed";
 const DUR = { write: 30, flood: 20, recon: 20 };
 
 function mk(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
@@ -498,7 +503,7 @@ const pid = $("pid"), P = {};
   P.pumpTxt = txt(g, 280, 271, "–", { "text-anchor": "middle", "font-size": 11.5, "font-weight": 700 });
   // PLC box
   mk("rect", { x: 190, y: 8, width: 220, height: 114, rx: 10, fill: "#0e1830", stroke: "#338ced", "stroke-width": 1.5 }, g);
-  txt(g, 202, 28, "PLC-1 · 10.0.0.20 · live registers", { fill: "#8cc1ff", "font-size": 11.5, "font-weight": 700 });
+  txt(g, 202, 28, "Pump controller · live settings", { fill: "#8cc1ff", "font-size": 11.5, "font-weight": 700 });
   P.reg = [0, 1, 2, 3, 4].map((i) => txt(g, 202, 50 + i * 16, "", { "font-size": 11.5, "font-family": "Consolas, monospace", fill: "#cfd8ea" }));
   mk("line", { x1: 280, y1: 122, x2: 280, y2: 168, stroke: "#338ced", "stroke-width": 1.5, "stroke-dasharray": "4 4" }, g);
   // main line
@@ -522,17 +527,17 @@ const pid = $("pid"), P = {};
   mk("circle", { cx: gx, cy: gy, r: 6, fill: "#e8eefc" }, g);
   P.gaugeTxt = txt(g, gx, gy + 32, "–", { "text-anchor": "middle", fill: "#e8eefc", "font-size": 15, "font-weight": 700 });
   txt(g, gx + gr + 16, gy - 34, "PT-101", { fill: "#e8eefc", "font-weight": 700 });
-  txt(g, gx + gr + 16, gy - 18, "pressure transmitter", { "font-size": 11 });
-  txt(g, gx + gr + 16, gy - 2, "MAOP 70 bar = 100 %", { "font-size": 11, fill: "#ec4647" });
+  txt(g, gx + gr + 16, gy - 18, "pressure sensor", { "font-size": 11 });
+  txt(g, gx + gr + 16, gy - 2, "safe limit: 70 bar", { "font-size": 11, fill: "#ec4647" });
   // relief valve PSV
   mk("line", { x1: 840, y1: 188, x2: 840, y2: 140, stroke: "#2c3d61", "stroke-width": 5 }, g);
   P.psv = mk("path", { d: "M826 140 L854 140 L840 118 Z M826 96 L854 96 L840 118 Z", fill: "#15223a", stroke: "#6f7fa3", "stroke-width": 2 }, g);
   txt(g, 866, 112, "PSV-101", { fill: "#e8eefc", "font-weight": 700 });
-  P.psvTxt = txt(g, 866, 128, "relief valve closed", { "font-size": 11 });
+  P.psvTxt = txt(g, 866, 128, "relief valve: closed", { "font-size": 11 });
   // burst marker
   P.burst = mk("g", { opacity: 0 }, g);
   mk("path", { d: "M745 196 l10 -26 l6 18 l14 -22 l-2 24 l20 -10 l-14 20 l22 4 l-24 8", fill: "none", stroke: "#ec4647", "stroke-width": 3, "stroke-linejoin": "round" }, P.burst);
-  txt(P.burst, 470, 268, "⚠ OVERPRESSURE: above MAOP, rupture / spill risk", { fill: "#ff8a8a", "font-weight": 700, "font-size": 13, "text-anchor": "middle", class: "blink" });
+  txt(P.burst, 470, 268, "⚠ DANGER: above the safe limit, the pipe could burst", { fill: "#ff8a8a", "font-weight": 700, "font-size": 13, "text-anchor": "middle", class: "blink" });
   // terminal
   mk("rect", { x: 975, y: 150, width: 100, height: 75, rx: 8, fill: "#15223a", stroke: "#2c3d61", "stroke-width": 2 }, g);
   for (const x of [990, 1030]) mk("rect", { x, y: 165, width: 30, height: 48, rx: 5, fill: "#0e1830", stroke: "#2c3d61" }, g);
@@ -547,7 +552,7 @@ function drawPid() {
   for (const el of [P.flow, P.suction]) el.setAttribute("class", "flowline" + (pl.pump_on ? "" : " stopped"));
   P.rotor.setAttribute("class", pl.pump_on ? "spin" : "");
   P.pumpRing.setAttribute("stroke", pl.manual ? "#ec4647" : pl.pump_on ? "#22c55e" : "#2c3d61");
-  P.pumpTxt.textContent = `${pl.pump_on ? "RUNNING" : "STOPPED"} · ${pl.manual ? "MANUAL (forced)" : "AUTO"}`;
+  P.pumpTxt.textContent = `${pl.pump_on ? "RUNNING" : "STOPPED"} · ${pl.manual ? "FORCED by hacker" : "automatic"}`;
   P.pumpTxt.setAttribute("fill", pl.manual ? "#ff8a8a" : pl.pump_on ? "#6ee7a0" : "#a3b0cc");
   const a = P.A(pct);
   P.needle.setAttribute("x2", P.gx + (P.gr - 10) * Math.cos(a)); P.needle.setAttribute("y2", P.gy + (P.gr - 10) * Math.sin(a));
@@ -557,14 +562,14 @@ function drawPid() {
   P.outflow.textContent = `out ${pl.offtake_m3h.toFixed(0)} m³/h`;
   const lift = pct > 100;
   P.psv.setAttribute("stroke", lift ? "#ec4647" : "#6f7fa3");
-  P.psvTxt.textContent = lift ? "LIFTING: venting petrol" : "relief valve closed"; P.psvTxt.setAttribute("fill", lift ? "#ff8a8a" : "#a3b0cc");
+  P.psvTxt.textContent = lift ? "OPEN: venting petrol" : "relief valve: closed"; P.psvTxt.setAttribute("fill", lift ? "#ff8a8a" : "#a3b0cc");
   P.burst.setAttribute("opacity", lift ? 1 : 0);
   const reg = [
-    [`coil 0  pump_on     = ${p.pump_on ? 1 : 0}`, p.manual && p.pump_on],
-    [`coil 1  manual_mode = ${p.manual ? 1 : 0}`, p.manual],
-    [`hr 0    start_sp    = ${p.low_sp} %`, false],
-    [`hr 1    trip_sp     = ${p.high_sp} %`, p.high_sp > 70],
-    [`ir 0    pressure    = ${Math.round(p.level * 10)} (0.1 %)`, p.level > 100],
+    [`pump: ${p.pump_on ? "ON" : "OFF"}${p.manual && p.pump_on ? "  ⚠ forced" : ""}`, p.manual && p.pump_on],
+    [`manual mode: ${p.manual ? "ON  ⚠" : "OFF"}`, p.manual],
+    [`starts below: ${p.low_sp} %`, false],
+    [`cut-off at: ${p.high_sp} %${p.high_sp > 70 ? "  ⚠ raised" : ""}`, p.high_sp > 70],
+    [`pressure: ${p.level.toFixed(1)} % of limit`, p.level > 100],
   ];
   reg.forEach(([t, bad], i) => { P.reg[i].textContent = t; P.reg[i].setAttribute("fill", bad ? "#ff8a8a" : "#cfd8ea"); });
 }
@@ -598,7 +603,7 @@ function drawChart() {
     txt(svg, L - 5, sy(v) + 4, v, { "text-anchor": "end", "font-size": 10, fill: "#6f7fa3" });
   }
   mk("line", { x1: L, x2: W - R, y1: sy(70), y2: sy(70), stroke: "#b7791f", "stroke-dasharray": "2 4" }, svg);
-  txt(svg, W - R, sy(100) - 4, "MAOP", { "text-anchor": "end", "font-size": 10, fill: "#ec4647" });
+  txt(svg, W - R, sy(100) - 4, "safe limit", { "text-anchor": "end", "font-size": 10, fill: "#ec4647" });
   const pts = h.filter((r) => r[0] >= t0).map((r) => `${sx(r[0]).toFixed(1)},${sy(r[1]).toFixed(1)}`).join(" ");
   mk("polyline", { points: pts, fill: "none", stroke: "#4aa3f5", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
   const last = h[h.length - 1];
@@ -610,11 +615,11 @@ function drawChart() {
 // ------------------------------------------------------------------ network
 const N = {
   sw: { x: 320, y: 215 },
-  hmi: { x: 85, y: 95, label: "Operator HMI", sub: "10.0.0.10 · allow-listed", icon: "🖥️" },
-  eng: { x: 85, y: 335, label: "Engineering WS", sub: "10.0.0.30", icon: "💻" },
-  plc: { x: 555, y: 215, label: "PLC-1 pump station", sub: "10.0.0.20 · Modbus/TCP", icon: "🛢️" },
-  scr: { x: 470, y: 370, label: "Modbus scrubber", sub: "10.0.0.50", icon: "🧹" },
-  atk: { x: 320, y: 45, label: "Attacker", sub: "10.0.0.66", icon: "💀" },
+  hmi: { x: 85, y: 95, label: "Operator screen", sub: "10.0.0.10 · always allowed · HMI", icon: "🖥️" },
+  eng: { x: 85, y: 335, label: "Engineer's computer", sub: "10.0.0.30", icon: "💻" },
+  plc: { x: 555, y: 215, label: "Pump controller", sub: "10.0.0.20 · PLC", icon: "🛢️" },
+  scr: { x: 470, y: 370, label: "Safety filter", sub: "10.0.0.50 · scrubber", icon: "🧹" },
+  atk: { x: 320, y: 45, label: "Hacker", sub: "10.0.0.66", icon: "💀" },
   ids: { x: 150, y: 215, label: "AI sensor", sub: "CNN + Transformer", icon: "🧠" },
 };
 const net = $("net");
@@ -625,14 +630,14 @@ mk("line", { x1: N.ids.x, y1: N.ids.y, x2: N.sw.x, y2: N.sw.y, stroke: "#338ced"
 const cut = mk("g", { opacity: 0 }, layerLinks);
 mk("circle", { cx: 320, cy: 130, r: 15, fill: "#231012", stroke: "#ec4647", "stroke-width": 2 }, cut);
 mk("path", { d: "M313 123 327 137M327 123 313 137", stroke: "#ec4647", "stroke-width": 3, "stroke-linecap": "round" }, cut);
-txt(cut, 342, 134, "OpenFlow drop", { fill: "#ff8a8a", "font-size": 11, "font-weight": 700 });
+txt(cut, 342, 134, "Blocked", { fill: "#ff8a8a", "font-size": 11, "font-weight": 700 });
 const nodeEls = {};
 for (const [k, n] of Object.entries(N)) {
   const g = mk("g", { transform: `translate(${n.x} ${n.y})` }, layerNodes);
   if (k === "sw") {
     mk("rect", { x: -52, y: -27, width: 104, height: 54, rx: 10, fill: "#15223a", stroke: "#338ced", "stroke-width": 2 }, g);
-    txt(g, 0, -5, "switch s1", { "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#e8eefc" });
-    txt(g, 0, 13, "Open vSwitch · OF 1.3", { "text-anchor": "middle", "font-size": 10 });
+    txt(g, 0, -5, "Network switch", { "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#e8eefc" });
+    txt(g, 0, 13, "switch s1 · OpenFlow", { "text-anchor": "middle", "font-size": 10 });
     continue;
   }
   const ring = mk("circle", { r: 27, fill: "#15223a", stroke: "#2c3d61", "stroke-width": 3 }, g);
@@ -691,7 +696,7 @@ function paintNetwork() {
   links.scr.setAttribute("stroke", tier === "TIER2" ? "#7a3a17" : "#2c3d61");
   atk.badge.setAttribute("opacity", tier ? 1 : 0);
   atk.bRect.setAttribute("fill", color);
-  atk.bTxt.textContent = { TIER1: "WATCHED", TIER2: "SCRUBBED", TIER3: "ISOLATED" }[tier] || "";
+  atk.bTxt.textContent = { TIER1: "WATCHING", TIER2: "FILTERED", TIER3: "BLOCKED" }[tier] || "";
   const scr = nodeEls.scr;
   scr.ring.setAttribute("stroke", tier === "TIER2" ? "#f47230" : "#2c3d61");
   scr.badge.setAttribute("opacity", tier === "TIER2" && S.kpi.blocked_writes ? 1 : 0);
@@ -706,14 +711,14 @@ function aiPanel() {
   const sn = S.sensor, la = S.last_alert, hot = la && S.now - la.ts < 3;
   const tier = S.mitigations["10.0.0.66"];
   $("c1").textContent = sn.packets.toLocaleString(); $("c2").textContent = sn.adus.toLocaleString(); $("c3").textContent = sn.windows.toLocaleString();
-  $("c4").textContent = hot ? `${CLS[la.cls]} ${(la.p * 100).toFixed(0)} %` : "benign";
-  $("c5").textContent = hot ? (S.mode === "ALERT_ONLY" ? "log only (defence OFF)" : la.tier ? `→ TIER ${la.tier}` : "already enforced") : "–";
-  $("c6").textContent = tier === "TIER3" ? "drop (prio 200)" : tier === "TIER2" ? "→ scrubber (prio 150)" : "none";
+  $("c4").textContent = hot ? `${CLS[la.cls]} ${(la.p * 100).toFixed(0)} %` : "normal";
+  $("c5").textContent = hot ? (S.mode === "ALERT_ONLY" ? "alarm only (defence OFF)" : la.tier ? `→ ${tierName(la.tier)} · Tier ${String(la.tier).replace("TIER", "")}` : "already applied") : "–";
+  $("c6").textContent = tier === "TIER3" ? "blocking" : tier === "TIER2" ? "→ safety filter" : "none";
   $("st4").className = "stage" + (hot ? " hot" : ""); $("st5").className = "stage" + (hot ? " hot" : "");
   $("st6").className = "stage" + (tier === "TIER2" || tier === "TIER3" ? " enf" : "");
   const probs = la && S.now - la.ts < 15 ? la.probs : null;
   const colors = { benign: "#22c55e", recon: "#a78bfa", unauthorized_write: "#ec4647", flood_dos: "#f47230" };
-  $("probs").innerHTML = `<div class="muted" style="font-size:12.5px">${probs ? `Latest flagged window (${esc(la.src)} → ${esc(la.dst)}, decided in ${la.latency_ms.toFixed(0)} ms): model output` : "Model output appears here when a window is flagged. Right now every window scores benign (P(attack) &lt; 0.5)."}</div>` +
+  $("probs").innerHTML = `<div class="muted" style="font-size:12.5px">${probs ? `Latest flagged messages (${esc(HOSTN[la.src] || la.src)} → ${esc(HOSTN[la.dst] || la.dst)}, decided in ${la.latency_ms.toFixed(0)} ms): how sure the AI is` : "The AI's answers appear here when it flags something. Right now every batch of messages looks normal."}</div>` +
     Object.keys(colors).map((c) => { const v = probs ? probs[c] : (c === "benign" ? 1 : 0); return `<div class="pb"><span>${CLS[c]}</span><span class="t"><i style="width:${(v * 100).toFixed(1)}%;background:${colors[c]}"></i></span><span class="v">${(v * 100).toFixed(1)} %</span></div>`; }).join("");
   document.querySelectorAll(".rung").forEach((r) => {
     const on = (r.dataset.t === "NONE" && !tier) || r.dataset.t === tier;
@@ -723,7 +728,7 @@ function aiPanel() {
 }
 
 // ------------------------------------------------------------------ inside the model
-const HOSTN = { "10.0.0.10": "HMI", "10.0.0.20": "PLC", "10.0.0.30": "Eng WS", "10.0.0.50": "Scrubber", "10.0.0.66": "Attacker" };
+const HOSTN = { "10.0.0.10": "Operator screen", "10.0.0.20": "Pump controller", "10.0.0.30": "Engineer's computer", "10.0.0.50": "Safety filter", "10.0.0.66": "Hacker" };
 const PCOL = { benign: "#22c55e", recon: "#a78bfa", unauthorized_write: "#ec4647", flood_dos: "#f47230" };
 const FCN = { 1: "read coils", 2: "read discrete inputs", 3: "read holding registers", 4: "read input registers", 5: "write single coil", 6: "write single register", 15: "write multiple coils", 16: "write multiple registers" };
 function cellColor([dir, fc, exc]) {
@@ -750,21 +755,21 @@ function modelPanel() {
     const stack = Object.keys(PCOL).map((cl) => `<span style="width:${(c.probs[cl] * 100).toFixed(2)}%;background:${PCOL[cl]}" title="P(${CLS[cl]}) = ${(c.probs[cl] * 100).toFixed(1)} %"></span>`).join("");
     const top = Object.keys(PCOL).reduce((a, b) => (c.probs[a] > c.probs[b] ? a : b));
     let note = "";
-    if (stale) note = iso ? "Host isolated (TIER 3): the switch drops its packets, so the model has nothing new to judge." : `No new messages for ${age.toFixed(0)} s (conversation idle).`;
+    if (stale) note = iso ? "Hacker blocked: the switch drops its messages, so the AI has nothing new to judge." : `No new messages for ${age.toFixed(0)} s (conversation idle).`;
     return `<div class="conv ${bad ? "atk" : ""} ${stale ? "stale" : ""}">
       <div class="hd"><b>${HOSTN[src] || src} → ${HOSTN[dst] || dst}</b><span class="dim">${src} → ${dst}</span>
-        <span class="verdict ${bad ? "bad" : "ok"}">${bad ? "ATTACK: " + CLS[c.cls].toUpperCase() : "BENIGN"} · P(attack) ${(c.p * 100).toFixed(1)} %</span></div>
+        <span class="verdict ${bad ? "bad" : "ok"}">${bad ? "ATTACK: " + CLS[c.cls].toUpperCase() : "NORMAL"} · ${(c.p * 100).toFixed(1)} % suspicious</span></div>
       <div class="strip">${strip}</div>
       <div class="stack">${stack}</div>
-      <div class="facts">In this window: <b>${f.req}</b> requests (<b>${f.reads}</b> reads, <b style="color:${f.writes ? "#ff8a8a" : "inherit"}">${f.writes}</b> writes${f.odd ? `, <b style="color:#c4b5fd">${f.odd}</b> unusual` : ""}; codes ${f.fcs || "–"}) · <b>${f.rsp}</b> replies${f.errs ? `, <b style="color:#f2c14e">${f.errs}</b> errors` : ""}.
-        Model output: most likely <b>${CLS[top]}</b> (${(c.probs[top] * 100).toFixed(1)} %), decided in ${c.infer_ms} ms, ${age < 1 ? "just now" : age.toFixed(0) + " s ago"}.${note ? `<br><span style="color:#f2c14e">${note}</span>` : ""}</div>
+      <div class="facts">Messages the AI looked at: <b>${f.req}</b> sent (<b>${f.reads}</b> questions, <b style="color:${f.writes ? "#ff8a8a" : "inherit"}">${f.writes}</b> commands${f.odd ? `, <b style="color:#c4b5fd">${f.odd}</b> unusual` : ""}) · <b>${f.rsp}</b> replies${f.errs ? `, <b style="color:#f2c14e">${f.errs}</b> refused` : ""} <span class="tech">(codes ${f.fcs || "–"})</span>.
+        AI verdict: most likely <b>${CLS[top]}</b> (${(c.probs[top] * 100).toFixed(1)} % sure), decided in ${c.infer_ms} ms, ${age < 1 ? "just now" : age.toFixed(0) + " s ago"}.${note ? `<br><span style="color:#f2c14e">${note}</span>` : ""}</div>
     </div>`;
   }).join("") : '<div class="empty">Waiting for the first window (32 messages)…</div>';
   const rows = (M.feed || []).slice().reverse();
   $("feed").querySelector("tbody").innerHTML = rows.map((r) => {
     const bad = r.p >= 0.5;
     return `<tr class="${bad ? "bad" : ""}"><td>${new Date(r.ts * 1000).toLocaleTimeString()}</td><td>${HOSTN[r.src] || r.src} → ${HOSTN[r.dst] || r.dst}</td>
-      <td style="color:${bad ? "#ff8a8a" : "#6ee7a0"};font-weight:600">${bad ? CLS[r.cls] : "benign"}</td>
+      <td style="color:${bad ? "#ff8a8a" : "#6ee7a0"};font-weight:600">${bad ? CLS[r.cls] : "normal"}</td>
       <td><span class="pa"><i style="width:${(r.p * 100).toFixed(1)}%;background:${bad ? "#ec4647" : "#22c55e"}"></i></span>${(r.p * 100).toFixed(1)} %</td><td>${r.infer_ms} ms</td></tr>`;
   }).join("") || '<tr><td colspan="5" class="empty">No windows yet.</td></tr>';
 }
@@ -773,17 +778,17 @@ function modelPanel() {
 function story() {
   const el = $("story"), tag = el.querySelector(".tag"), t = $("story-txt");
   const tier = S.mitigations["10.0.0.66"], on = S.mode === "OTSHIELD", pl = S.pipeline;
-  let c = "ok", g = "NORMAL", m = `Pipeline operating normally at ${pl.pressure_bar.toFixed(1)} bar (${pl.pressure_pct.toFixed(0)} % of MAOP). The HMI polls the PLC every 500 ms and the AI sensor checks every Modbus message. ${on ? "Defence is ON." : "Defence is OFF."} Next: launch an attack (below).`;
+  let c = "ok", g = "NORMAL", m = `All normal. Pipeline pressure is ${pl.pressure_pct.toFixed(0)} % of the safe limit (${pl.pressure_bar.toFixed(1)} bar), the operator screen is working and the AI is checking every message. ${on ? "Defence is ON." : "Defence is OFF."} Next: try an attack (below).`;
   if (!S.controller) { c = "warn"; g = "OFFLINE"; m = "OT-Shield is not running. Double-click 'Start OT-Shield' on the Desktop and wait about 20 s."; }
-  else if (pl.overpressure) { c = "bad"; g = "OVERPRESSURE"; m = `Line pressure ${pl.pressure_bar.toFixed(1)} bar is ABOVE MAOP (70 bar). The attacker forced the pump on and raised the trip${on ? "" : "; with defence OFF nothing stopped it"}. On a real pipeline: rupture / spill risk.`; }
-  else if (tier === "TIER3") { c = "act"; g = "ISOLATED"; m = "Attacker isolated: OpenFlow drop rules on switch s1 discard every packet from 10.0.0.66. The operator HMI keeps polling normally."; }
-  else if (tier === "TIER2") { c = "act"; g = "SCRUBBING"; m = `The attacker's Modbus traffic is steered to the scrubber: ${S.kpi.blocked_writes} write commands blocked, reads still answered. The HMI restored the safe setpoints, so the PLC controls pressure automatically again.`; }
-  else if (S.attack && !on) { c = "bad"; g = "UNDEFENDED"; m = `${KIND[S.attack]} attack in progress. The AI detects it (see the AI Brain page) but defence is OFF, so nothing is blocked. Watch the pressure gauge.`; }
-  else if (S.attack) { c = "warn"; g = "ATTACK"; m = `${KIND[S.attack]} attack started from 10.0.0.66. The AI sensor is classifying the traffic…`; }
+  else if (pl.overpressure) { c = "bad"; g = "DANGER"; m = `DANGER: pressure (${pl.pressure_bar.toFixed(1)} bar) is above the safe limit of 70 bar. The hacker forced the pump on and switched off the safety cut-off${on ? "" : "; with defence OFF nothing stopped it"}. On a real pipeline it could burst or spill.`; }
+  else if (tier === "TIER3") { c = "act"; g = "BLOCKED"; m = "Hacker blocked: the network switch now drops everything the hacker (10.0.0.66) sends. The operator screen keeps working normally."; }
+  else if (tier === "TIER2") { c = "act"; g = "FILTERING"; m = `The hacker's messages go through the safety filter: ${S.kpi.blocked_writes} commands blocked, questions still answered. The safe settings were put back, so the pump controller is in charge again.`; }
+  else if (S.attack && !on) { c = "bad"; g = "UNPROTECTED"; m = `${KIND[S.attack]} attack in progress. The AI notices it (see the AI Brain page) but defence is OFF, so nothing is blocked. Watch the pressure.`; }
+  else if (S.attack) { c = "warn"; g = "ATTACK"; m = `${KIND[S.attack]} attack started from the hacker's computer (10.0.0.66). The AI is checking the messages…`; }
   else if (S.incident && S.incident.phase === "settling") { c = "info"; g = "REPORTING"; m = `Attack finished. Collecting evidence: the incident report opens automatically in ${Math.max(0, Math.ceil(S.incident.report_at - S.now))} s.`; }
-  else if (!on) { c = "warn"; g = "DEFENCE OFF"; m = "Defence is OFF: attacks will be detected and logged but NOT blocked. Launch 'Unauthorized write' to see the impact."; }
+  else if (!on) { c = "warn"; g = "DEFENCE OFF"; m = "Defence is OFF: attacks will be noticed and logged but NOT blocked. Try 'Take over the pump' to see the impact."; }
   el.className = c; tag.textContent = g; t.textContent = m;
-  $("story-link").style.display = ["OVERPRESSURE", "UNDEFENDED", "ATTACK", "SCRUBBING", "ISOLATED"].includes(g) ? "" : "none";
+  $("story-link").style.display = ["DANGER", "UNPROTECTED", "ATTACK", "FILTERING", "BLOCKED"].includes(g) ? "" : "none";
 }
 const STEPS = [
   ["Turn Defence OFF", "Show the pipeline unprotected", () => send("mode_ALERT_ONLY"), "Do it →"],
@@ -832,10 +837,10 @@ function panels() {
   $("k-lat").textContent = S.kpi.latency_ms != null ? `${S.kpi.latency_ms} ms` : "–";
   $("k-hmi").textContent = S.kpi.hmi_polls ? `${(100 - S.kpi.hmi_fail_pct).toFixed(1)} %` : "–";
   $("k-alerts").textContent = S.kpi.alerts.toLocaleString();
-  const names = { "10.0.0.66": "Attacker", "10.0.0.10": "HMI", "10.0.0.30": "Eng WS" };
+  const names = { "10.0.0.66": "Hacker", "10.0.0.10": "Operator screen", "10.0.0.30": "Engineer's computer" };
   const m = Object.entries(S.mitigations);
-  $("mits").innerHTML = m.length ? `<div class="muted" style="font-size:12px;margin-top:10px">Active OpenFlow mitigations</div>` + m.map(([ip, t]) =>
-    `<div class="mit"><span class="t" style="background:${TIERC[t]}">${t}</span><span>${names[ip] || ip} <span class="dim">${ip}</span></span><button data-ip="${ip}" title="Remove the OpenFlow rules for this host">Release</button></div>`).join("") : '<div class="empty" style="margin-top:10px">No hosts are being blocked right now.</div>';
+  $("mits").innerHTML = m.length ? `<div class="muted" style="font-size:12px;margin-top:10px">Currently blocked or filtered</div>` + m.map(([ip, t]) =>
+    `<div class="mit"><span class="t" style="background:${TIERC[t]}">${TIERN[t]} <span class="tech" style="color:#140a02">· ${t.replace("TIER", "Tier ")}</span></span><span>${names[ip] || ip} <span class="dim">${ip}</span></span><button data-ip="${ip}" title="Remove the blocking rules for this host">Unblock</button></div>`).join("") : '<div class="empty" style="margin-top:10px">No hosts are being blocked right now.</div>';
   $("mits").querySelectorAll("button").forEach((b) => (b.onclick = async () => { await fetch(`/api/release/${b.dataset.ip}`, { method: "POST" }); poll(); }));
   $("timeline").innerHTML = S.events.slice().reverse().map((e) => {
     const rid = e.kind === "report" ? (e.text.match(/INC-[0-9]{8}-[0-9]{6}-[a-z]+/) || [""])[0] : "";
@@ -849,8 +854,8 @@ async function loadReports() {
   try { REPORTS = await (await fetch("/api/reports", { cache: "no-store" })).json(); } catch (e) { return; }
   $("rep-count").textContent = REPORTS.length;
   $("reports").innerHTML = REPORTS.length ? REPORTS.map((r) => `<div class="rep" data-id="${r.id}">
-      <div class="top"><span class="id">${esc(KIND[r.kind])}</span><span class="dim">${new Date(r.start * 1000).toLocaleTimeString()}</span><span class="vt ${r.verdict_class}">${esc(r.verdict)}</span></div>
-      <div class="meta">${r.mode === "ALERT_ONLY" ? "Defence OFF" : "Defence ON"} · detected ${r.ttd != null ? "+" + r.ttd.toFixed(2) + " s" : "no"} · mitigated ${r.ttm != null ? "+" + r.ttm.toFixed(2) + " s" : "no"} · peak ${r.peak_pct} % MAOP · ${r.blocked} writes blocked</div>
+      <div class="top"><span class="id">${esc(KIND[r.kind])}</span><span class="dim">${new Date(r.start * 1000).toLocaleTimeString()}</span><span class="vt ${r.verdict_class}" title="${esc(r.verdict)}">${esc(plainVerdict(r.verdict))}</span></div>
+      <div class="meta">${r.mode === "ALERT_ONLY" ? "Defence OFF" : "Defence ON"} · caught in ${r.ttd != null ? Math.max(0, r.ttd).toFixed(2) + " s" : "never"} · ${r.ttm != null ? "stopped in " + Math.max(0, r.ttm).toFixed(2) + " s" : "never stopped"} · highest pressure ${r.peak_pct} % of safe limit · ${r.blocked} commands blocked</div>
       <div class="meta dim">${esc(r.id)}</div></div>`).join("") : '<div class="empty">No incidents yet. Launch an attack.</div>';
   $("reports").querySelectorAll(".rep").forEach((d) => (d.onclick = () => showReport(d.dataset.id)));
 }
@@ -860,18 +865,18 @@ function showReport(id) {
   $("m-report-body").innerHTML = `
     <div class="dim" style="font-size:12px;letter-spacing:1px">INCIDENT REPORT · ${esc(r.id)}</div>
     <h3>${esc(r.title)}</h3>
-    <span class="vt ${r.verdict_class}" style="font-size:13px">${esc(r.verdict)}</span>
-    <span class="muted" style="margin-left:8px">${r.mode === "ALERT_ONLY" ? "Defence OFF (detect only)" : "Defence ON (OT-Shield)"} · attacker ${esc(r.attacker)}</span>
+    <span class="vt ${r.verdict_class}" style="font-size:13px" title="${esc(r.verdict)}">${esc(plainVerdict(r.verdict))}</span>
+    <span class="muted" style="margin-left:8px">${r.mode === "ALERT_ONLY" ? "Defence OFF (alarm only)" : "Defence ON (OT-Shield)"} · hacker ${esc(r.attacker)}</span>
     <div class="mkpis">
-      <div><b>${r.ttd != null ? r.ttd.toFixed(2) + " s" : "not detected"}</b><span>time to detect</span></div>
-      <div><b>${r.ttm != null ? r.ttm.toFixed(2) + " s" : "none"}</b><span>time to mitigate (OpenFlow)</span></div>
-      <div><b style="color:${r.peak_pct > 100 ? "#ff8a8a" : "inherit"}">${r.peak_pct} % MAOP</b><span>peak line pressure (${(r.peak_pct * 0.7).toFixed(1)} bar)</span></div>
-      <div><b>${r.alerts}</b><span>AI alerts (${r.accuracy} % correct class before containment)</span></div>
-      <div><b>${r.blocked}</b><span>write commands blocked</span></div>
-      <div><b>${r.hmi != null ? r.hmi + " %" : "n/a"}</b><span>HMI polls successful</span></div>
+      <div><b>${r.ttd != null ? Math.max(0, r.ttd).toFixed(2) + " s" : "not caught"}</b><span>time to catch the attack</span></div>
+      <div><b>${r.ttm != null ? Math.max(0, r.ttm).toFixed(2) + " s" : "none"}</b><span>time to stop it (blocking rule)</span></div>
+      <div><b style="color:${r.peak_pct > 100 ? "#ff8a8a" : "inherit"}">${r.peak_pct} % of safe limit</b><span>highest pressure (${(r.peak_pct * 0.7).toFixed(1)} bar)</span></div>
+      <div><b>${r.alerts}</b><span>AI alarms (${r.accuracy} % correctly identified before the block)</span></div>
+      <div><b>${r.blocked}</b><span>hacker commands blocked</span></div>
+      <div><b>${r.hmi != null ? r.hmi + " %" : "n/a"}</b><span>operator screen requests that worked</span></div>
     </div>
     <b>Summary</b><ul>${r.summary.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
-    <p class="muted" style="font-size:12.5px">The full report adds the pressure chart, model probabilities per alert, the exact OpenFlow rules on the switch, the scrubber log, the MITRE ATT&amp;CK mapping and recommendations.</p>
+    <p class="muted" style="font-size:12.5px">The full report adds the pressure chart, how sure the AI was for each alarm, the exact blocking rules on the switch, the safety-filter log, the attack-technique mapping (MITRE ATT&amp;CK) and recommendations.</p>
     <div class="mfoot"><a class="btn primary" href="/reports/${r.id}.html" target="_blank" style="text-decoration:none">Open full report (printable / PDF) ↗</a><button class="btn" data-close>Close</button></div>`;
   $("m-report").classList.add("show");
 }

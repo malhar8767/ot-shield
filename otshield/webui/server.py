@@ -25,13 +25,14 @@ from otshield.report import incident as incident_report
 
 HERE = Path(__file__).resolve().parent
 ALLOWED_CMDS = {"attack_write", "attack_flood", "attack_recon", "reset", "mode_OTSHIELD", "mode_ALERT_ONLY", "stop"}
-HOSTS = {"10.0.0.10": "HMI", "10.0.0.20": "PLC", "10.0.0.30": "Eng WS", "10.0.0.50": "Scrubber", "10.0.0.66": "Attacker"}
-CLS_TEXT = {"unauthorized_write": "unauthorized write", "flood_dos": "Modbus flood (DoS)", "recon": "reconnaissance scan"}
+HOSTS = {"10.0.0.10": "Operator screen", "10.0.0.20": "Pump controller", "10.0.0.30": "Engineer's computer",
+         "10.0.0.50": "Safety filter", "10.0.0.66": "Hacker"}
+CLS_TEXT = {"unauthorized_write": "fake commands", "flood_dos": "a message flood", "recon": "a spying scan"}
 TIER_TEXT = {
-    "TIER1": "TIER 1 - watching: flagged and logged, traffic still forwarded",
-    "TIER2": "TIER 2 - traffic steered to Modbus scrubber: reads allowed, writes blocked",
-    "TIER3": "TIER 3 - host isolated: all its packets dropped at the switch",
-    "RELEASE": "mitigation released",
+    "TIER1": "Watching closely (Tier 1): looks suspicious, still allowed through",
+    "TIER2": "Filtering (Tier 2): sent through the safety filter, questions answered, commands blocked",
+    "TIER3": "Blocked (Tier 3): cut off at the network switch, nothing gets through",
+    "RELEASE": "unblocked",
 }
 
 paths = get_runtime_paths()
@@ -60,8 +61,8 @@ def _events(alerts: list[dict], mits: list[dict], ctl_events: list[dict]) -> lis
             continue
         last_seen[key] = (a["ts"], a["cls"])
         ev.append({"ts": a["ts"], "kind": "alert",
-                   "text": f"Detected {CLS_TEXT.get(a['cls'], a['cls'])} from {HOSTS.get(a['src'], a['src'])} "
-                           f"({a['src']}), confidence {a['p'] * 100:.0f} %, in {a.get('latency_ms', 0):.0f} ms"})
+                   "text": f"AI caught {CLS_TEXT.get(a['cls'], a['cls'])} from the {HOSTS.get(a['src'], a['src']).lower()} "
+                           f"({a['src']}): {a['p'] * 100:.0f} % sure, decided in {a.get('latency_ms', 0):.0f} ms"})
     for m in mits:
         if m.get("reason") == "release_all":
             continue
