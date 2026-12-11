@@ -189,48 +189,131 @@ header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-
 .mfoot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 .gloss dt { font-weight: 700; margin-top: 10px; } .gloss dd { margin: 2px 0 0; color: var(--ink-2); }
 footer { color: var(--ink-3); font-size: 12px; margin-top: 8px; text-align: center; }
+/* ---- top navigation + pages ---- */
+.topnav { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -14px -16px 12px; padding: 10px 16px;
+  background: rgba(10,17,30,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topnav .brand { margin-right: 6px; }
+.topnav .brand b { font-size: 18px; display: block; line-height: 1.1; }
+.topnav .brand small { font-size: 11.5px; }
+.tabs { display: flex; gap: 4px; margin-right: auto; overflow-x: auto; min-width: 0; }
+.tab { color: var(--ink-2); text-decoration: none; padding: 8px 14px; border-radius: 10px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+.tab:hover { color: var(--ink); background: var(--panel); }
+.tab.active { color: #fff; background: var(--panel-2); border-color: var(--line-2); box-shadow: inset 0 -2px 0 var(--blue); }
+.alert-dot { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--red); margin-left: 6px; animation: blink .8s steps(2) infinite; vertical-align: 1px; }
+.page { display: none; } .page.active { display: block; }
+.tip-r[data-tip]:hover::after { left: auto; right: 0; }
+.lead { color: var(--ink-2); margin: 0 0 12px; font-size: 15px; }
+#story { margin-bottom: 12px; }
+#story a { margin-left: auto; white-space: nowrap; font-size: 14px; font-weight: 600; }
+
+/* guided stepper */
+.stepper { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; }
+.stepper .lbl { font-size: 12px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+.sdots { display: flex; gap: 6px; }
+.sdots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); display: block; }
+.sdots i.done { background: var(--green); } .sdots i.next { background: var(--blue); box-shadow: 0 0 0 3px rgba(51,140,237,.3); }
+.stepper .st-txt { flex: 1 1 240px; }
+.stepper .st-txt b { display: block; font-size: 15px; }
+.stepper .st-txt span { color: var(--ink-2); font-size: 13px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* big plain-English tiles */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 12px 0; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.tile .tl { font-size: 12.5px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
+.tile .tv { font-size: 30px; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.tile .ts { font-size: 12.5px; color: var(--ink-3); }
+.tile.ok { border-color: #1f5b3a; } .tile.ok .tv { color: #6ee7a0; }
+.tile.warn { border-color: #6b4a07; } .tile.warn .tv { color: var(--amber); }
+.tile.bad { border-color: var(--red); background: #1d1219; } .tile.bad .tv { color: #ff8a8a; }
+
+.attacks.three { grid-template-columns: repeat(3, 1fr); }
+.attacks.three .atk .w { margin-bottom: 0; }
+.eng summary { cursor: pointer; font-weight: 700; color: var(--ink-2); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+.eng[open] summary { margin-bottom: 10px; }
+.n1, .rp { grid-template-columns: 1fr 1fr; }
+.kpis.kpis-2 { margin-top: 0; }
+#reports { max-height: 560px; }
+@media (max-width: 900px) { .tiles { grid-template-columns: 1fr 1fr; } .attacks.three, .n1, .rp { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .topnav .brand small { display: none; } .tab { padding: 8px 10px; }
+  #story { flex-wrap: wrap; font-size: 16px; } #story-txt { flex: 1 1 100%; } #story a { margin-left: 0; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
+  <nav class="topnav" aria-label="Main">
     <div class="brand">
-      <svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 32 7v11c0 9.5-6.4 16.4-15 19C8.4 34.4 2 27.5 2 18V7z" fill="#15223a" stroke="#338ced" stroke-width="2"/><path d="m10 19 5 5 9-10" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div><h1>OT-Shield · Petrol Pipeline Cyber Defence</h1>
-        <small>AI intrusion detection (CNN + Transformer) + software-defined network response for a Modbus pump station. Everything on this page is live.</small></div>
+      <svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 32 7v11c0 9.5-6.4 16.4-15 19C8.4 34.4 2 27.5 2 18V7z" fill="#15223a" stroke="#338ced" stroke-width="2"/><path d="m10 19 5 5 9-10" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>OT-Shield</b>
+        <small data-tip="AI intrusion detection (CNN + Transformer) + software-defined network response for a Modbus pump station. Everything on this page is live.">Petrol pipeline cyber defence</small></div>
     </div>
-    <div class="conn" data-tip="Green = the OT-Shield controller, the PLC simulation and the AI sensor are running inside WSL / Mininet."><span id="conn-dot" class="dot"></span><span id="conn-txt">connecting…</span></div>
-    <div class="seg" role="group" aria-label="Defence" data-tip="Defence ON: OT-Shield detects AND automatically contains attacks with OpenFlow rules. Defence OFF: it only detects and logs, to show what happens without protection. Switching resets the plant.">
+    <div class="tabs" role="tablist">
+      <a class="tab" href="#live" data-page="live">Live</a>
+      <a class="tab" href="#network" data-page="network">Network</a>
+      <a class="tab" href="#ai" data-page="ai">AI Brain<span class="alert-dot" id="ai-dot" title="The AI flagged something recently"></span></a>
+      <a class="tab" href="#reports" data-page="reports">Reports <span class="count" id="rep-count">0</span></a>
+    </div>
+    <button class="btn" id="open-help" aria-label="Help and glossary">? Help</button>
+    <div class="conn tip-r" data-tip="Green = the OT-Shield controller, the PLC simulation and the AI sensor are running inside WSL / Mininet."><span id="conn-dot" class="dot"></span><span id="conn-txt">connecting…</span></div>
+    <div class="seg tip-r" role="group" aria-label="Defence" data-tip="Defence ON: OT-Shield detects AND automatically contains attacks with OpenFlow rules. Defence OFF: it only detects and logs, to show what happens without protection. Switching resets the plant.">
       <button id="def-on">🛡 Defence ON</button><button id="def-off">Defence OFF</button>
     </div>
-    <button class="btn" id="reset" data-tip="Pressure back to 50 %, automatic control, trip setpoint 70 %, every OpenFlow block removed. An attack in progress is stopped and still gets a report.">↺ Reset plant</button>
-    <button class="btn" id="open-reports">📄 Incident reports <span class="count" id="rep-count">0</span></button>
-    <button class="btn" id="open-help">? Help &amp; glossary</button>
-  </header>
+    <button class="btn tip-r" id="reset" data-tip="Pressure back to 50 %, automatic control, trip setpoint 70 %, every OpenFlow block removed. An attack in progress is stopped and still gets a report.">↺ Reset plant</button>
+  </nav>
 
-  <div id="story" class="info"><span class="tag">…</span><span id="story-txt">Connecting to OT-Shield…</span></div>
+  <div id="story" class="info"><span class="tag">…</span><span id="story-txt">Connecting to OT-Shield…</span><a id="story-link" href="#ai" style="display:none">See what the AI saw →</a></div>
 
-  <div class="guide">
-    <span class="lbl">Guided demo</span>
-    <div class="step" id="g1"><b>1 · Defence OFF</b>Show the plant unprotected</div>
-    <div class="step" id="g2"><b>2 · Unauthorized write</b>Pressure climbs past MAOP</div>
-    <div class="step" id="g3"><b>3 · Defence ON</b>Turn OT-Shield on (resets plant)</div>
-    <div class="step" id="g4"><b>4 · Unauthorized write</b>Writes blocked, pipeline safe</div>
-    <div class="step" id="g5"><b>5 · Modbus flood</b>Attacker isolated, HMI unaffected</div>
-    <div class="step" id="g6"><b>6 · Read the reports</b>Compare OFF vs ON evidence</div>
-  </div>
+  <!-- ===================== PAGE: LIVE ===================== -->
+  <section class="page" data-page="live">
+    <div class="stepper">
+      <span class="lbl" id="st-count">Step 1 of 6</span>
+      <div class="sdots" id="sdots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="st-txt"><b id="st-title">–</b><span id="st-desc"></span></div>
+      <button class="btn primary" id="st-go">Do it →</button>
+    </div>
 
-  <!-- ===== row 1: physical process ===== -->
-  <div class="row r1">
     <div class="card">
-      <h2>Physical process: petrol pipeline, booster pump station PS-1 <span class="q" data-tip="The PLC controls a booster pump that pushes petrol from the refinery tank farm through a 42 km pipeline to a distribution terminal. It starts the pump when line pressure falls below 30 % of MAOP and stops it at the 70 % trip. An attacker who forces the pump on and raises the trip can push pressure above MAOP: in a real line that risks rupture, spill and fire.">?</span></h2>
-      <p class="explain">Live values from the simulated PLC (Modbus/TCP, 10.0.0.20). Petrol flows left → right while the booster pump runs; the line colour shows pressure (blue normal · amber high · red above MAOP).</p>
+      <h2>The pipeline: booster pump station PS-1 <span class="q" data-tip="The PLC controls a booster pump that pushes petrol from the refinery tank farm through a 42 km pipeline to a distribution terminal. It starts the pump when line pressure falls below 30 % of MAOP and stops it at the 70 % trip. An attacker who forces the pump on and raises the trip can push pressure above MAOP: in a real line that risks rupture, spill and fire.">?</span></h2>
+      <p class="explain">Live values from the simulated PLC. Petrol flows left → right while the pump runs; the pipe turns amber when pressure is high and red above the safe limit.</p>
       <svg id="pid" viewBox="0 0 1100 285" role="img" aria-label="Pipeline process diagram"></svg>
     </div>
+
+    <div class="tiles">
+      <div class="tile" id="tl-p"><div class="tl">Pipeline pressure</div><div class="tv">–</div><div class="ts">–</div></div>
+      <div class="tile" id="tl-pump"><div class="tl">Pump</div><div class="tv">–</div><div class="ts">–</div></div>
+      <div class="tile" id="tl-blocked"><div class="tl">Hacker commands blocked</div><div class="tv" id="k-blocked">0</div><div class="ts">refused before they reach the pump</div></div>
+      <div class="tile" id="tl-hmi"><div class="tl">Operator screen working</div><div class="tv" id="k-hmi">–</div><div class="ts">real operators are never disturbed</div></div>
+    </div>
+
     <div class="card">
-      <h2>Process values <span class="q" data-tip="MAOP = Maximum Allowable Operating Pressure: the engineering and legal pressure limit of the pipe (here 70 bar = 100 %). Values are read from the PLC every 200 ms.">?</span></h2>
+      <h2>Try an attack <span class="q" data-tip="These run real attack tools on the 'attacker' host (10.0.0.66) inside Mininet. Each attack starts from a clean plant, so every incident report covers exactly one attack. The report is generated automatically 8 s after it ends.">?</span></h2>
+      <div class="attacks three">
+        <button class="atk" data-cmd="attack_write" data-tip="Unauthorized write · MITRE T0855 / T0836. Defence OFF: pressure passes the safe limit (rupture risk). Defence ON: TIER 2, writes blocked, setpoints restored.">
+          <div class="h">💥 Take over the pump</div>
+          <div class="w">A hacker forces the pump on and switches off its safety limit (30 s).</div>
+        </button>
+        <button class="atk" data-cmd="attack_flood" data-tip="Modbus flood (DoS) · MITRE T0814. Defence OFF: the flood keeps hitting the PLC. Defence ON: TIER 3, attacker isolated in under 1 s.">
+          <div class="h">🌊 Flood the controller</div>
+          <div class="w">Thousands of fake requests a second try to knock the controller offline (20 s).</div>
+        </button>
+        <button class="atk" data-cmd="attack_recon" data-tip="Reconnaissance scan · MITRE T0846 / T0888. Defence OFF: the attacker learns the register map. Defence ON: escalates to isolation.">
+          <div class="h">🔎 Spy on the controller</div>
+          <div class="w">A hacker quietly maps the controller to plan a bigger attack (20 s).</div>
+        </button>
+      </div>
+      <div class="running" id="running"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>What just happened</h2>
+      <p class="explain">Plain-English log of attacks, AI alerts and defence actions (newest first). Click a purple report line to open it.</p>
+      <ul id="timeline"></ul>
+    </div>
+
+    <details class="card eng" style="margin-top:12px">
+      <summary>Engineering details (for technical viewers)</summary>
       <div class="pv">
-        <div class="pvi big" id="pv-p"><span class="k">Line pressure <span class="q" data-tip="PT-101 pressure transmitter, in bar and as % of MAOP (Modbus input register 0).">?</span></span><span class="v">–</span></div>
+        <div class="pvi big" id="pv-p"><span class="k">Line pressure <span class="q" data-tip="PT-101 pressure transmitter, in bar and as % of MAOP (Modbus input register 0). MAOP = Maximum Allowable Operating Pressure: the pipe's engineering and legal limit (here 70 bar = 100 %).">?</span></span><span class="v">–</span></div>
         <div id="pv-status" class="statuspill">–</div>
         <div class="pvi" id="pv-pump"><span class="k">Booster pump P-101 <span class="q" data-tip="Modbus coil 0. In automatic mode the PLC switches it; the attacker forces it ON.">?</span></span><span class="v">–</span></div>
         <div class="pvi" id="pv-mode"><span class="k">Control mode <span class="q" data-tip="Modbus coil 1. AUTO = the PLC protects the line. MANUAL = automatic protection bypassed, which is exactly what the write attack does.">?</span></span><span class="v">–</span></div>
@@ -239,112 +322,97 @@ footer { color: var(--ink-3); font-size: 12px; margin-top: 8px; text-align: cent
         <div class="pvi" id="pv-flow"><span class="k">Flow in / out <span class="q" data-tip="Pump delivery into the line vs constant offtake at the terminal. When inflow exceeds outflow, pressure (line pack) rises.">?</span></span><span class="v">–</span></div>
         <div class="pvi" id="pv-ovp"><span class="k">Overpressure events <span class="q" data-tip="How many times line pressure crossed MAOP since the last reset.">?</span></span><span class="v">0</span></div>
       </div>
-    </div>
-  </div>
+    </details>
+  </section>
 
-  <!-- ===== row 2: network | AI | controls ===== -->
-  <div class="row r2">
-    <div class="card">
-      <h2>Control network: Mininet + Open vSwitch <span class="q" data-tip="Six virtual hosts on one OpenFlow 1.3 switch. The switch mirrors every packet to the AI sensor. OT-Shield changes how the switch forwards the attacker's traffic by installing OpenFlow rules: TIER 2 rewrites it towards the scrubber, TIER 3 drops it.">?</span></h2>
-      <p class="explain">Dots show which path traffic takes (illustrative: real rates reach thousands of packets/s).</p>
-      <svg id="net" viewBox="0 0 640 450" role="img" aria-label="Network map"></svg>
-      <div class="legend">
-        <span><i style="background:#22c55e"></i>legitimate Modbus (HMI polling)</span>
-        <span><i style="background:#ec4647"></i>attack traffic</span>
-        <span><i style="background:#f47230"></i>steered to scrubber (TIER 2)</span>
-        <span><i style="background:#338ced"></i>port mirror to AI sensor</span>
+  <!-- ===================== PAGE: NETWORK ===================== -->
+  <section class="page" data-page="network">
+    <p class="lead">How the factory network is wired, and how OT-Shield reacts when it sees an attack.</p>
+    <div class="row n1">
+      <div class="card">
+        <h2>Control network: Mininet + Open vSwitch <span class="q" data-tip="Six virtual hosts on one OpenFlow 1.3 switch. The switch mirrors every packet to the AI sensor. OT-Shield changes how the switch forwards the attacker's traffic by installing OpenFlow rules: TIER 2 rewrites it towards the scrubber, TIER 3 drops it.">?</span></h2>
+        <p class="explain">Dots show which path traffic takes (illustrative: real rates reach thousands of packets/s).</p>
+        <svg id="net" viewBox="0 0 640 450" role="img" aria-label="Network map"></svg>
+        <div class="legend">
+          <span><i style="background:#22c55e"></i>legitimate Modbus (HMI polling)</span>
+          <span><i style="background:#ec4647"></i>attack traffic</span>
+          <span><i style="background:#f47230"></i>steered to scrubber (TIER 2)</span>
+          <span><i style="background:#338ced"></i>port mirror to AI sensor</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>How OT-Shield decides, live <span class="q" data-tip="The sensor never uses IP addresses, ports or transaction IDs as features: it judges the behaviour of the Modbus messages themselves, so it would still catch an attacker who spoofs a trusted address.">?</span></h2>
+        <p class="explain">Every mirrored packet goes through these stages. Stages light up when the model flags an attack.</p>
+        <div class="stages">
+          <div class="stage" id="st1"><span class="n">1</span><span>Port mirror capture<span class="d">s1 copies every packet to the sensor</span></span><span class="c" id="c1">0</span></div>
+          <div class="stage" id="st2"><span class="n">2</span><span>Modbus parser<span class="d">TCP stream → Modbus messages (ADUs)</span></span><span class="c" id="c2">0</span></div>
+          <div class="stage" id="st3"><span class="n">3</span><span>Sliding window<span class="d">last 32 messages per conversation, every 8</span></span><span class="c" id="c3">0</span></div>
+          <div class="stage" id="st4"><span class="n">4</span><span>Hybrid CNN + Transformer<span class="d">P(benign / recon / write / flood)</span></span><span class="c" id="c4">benign</span></div>
+          <div class="stage" id="st5"><span class="n">5</span><span>Response policy<span class="d">confidence + class + history → tier</span></span><span class="c" id="c5">–</span></div>
+          <div class="stage" id="st6"><span class="n">6</span><span>OpenFlow rule on s1<span class="d">ovs-ofctl add-flow (priority 150 / 200)</span></span><span class="c" id="c6">none</span></div>
+        </div>
+        <div class="probs" id="probs"></div>
+        <div class="ladder">
+          <div class="rung" data-t="NONE"><b>TIER 0</b>Normal: forwarded, monitored by AI</div>
+          <div class="rung" data-t="TIER1"><b>TIER 1</b>Watch: flagged and logged, still forwarded (low confidence)</div>
+          <div class="rung" data-t="TIER2"><b>TIER 2</b>Scrub: steered to Modbus scrubber; reads OK, writes blocked</div>
+          <div class="rung" data-t="TIER3"><b>TIER 3</b>Isolate: every packet from the host dropped at the switch</div>
+        </div>
       </div>
     </div>
 
     <div class="card">
-      <h2>How OT-Shield decides, live <span class="q" data-tip="The sensor never uses IP addresses, ports or transaction IDs as features: it judges the behaviour of the Modbus messages themselves, so it would still catch an attacker who spoofs a trusted address.">?</span></h2>
-      <p class="explain">Every mirrored packet goes through these stages. Stages light up when the model flags an attack.</p>
-      <div class="stages">
-        <div class="stage" id="st1"><span class="n">1</span><span>Port mirror capture<span class="d">s1 copies every packet to the sensor</span></span><span class="c" id="c1">0</span></div>
-        <div class="stage" id="st2"><span class="n">2</span><span>Modbus parser<span class="d">TCP stream → Modbus messages (ADUs)</span></span><span class="c" id="c2">0</span></div>
-        <div class="stage" id="st3"><span class="n">3</span><span>Sliding window<span class="d">last 32 messages per conversation, every 8</span></span><span class="c" id="c3">0</span></div>
-        <div class="stage" id="st4"><span class="n">4</span><span>Hybrid CNN + Transformer<span class="d">P(benign / recon / write / flood)</span></span><span class="c" id="c4">benign</span></div>
-        <div class="stage" id="st5"><span class="n">5</span><span>Response policy<span class="d">confidence + class + history → tier</span></span><span class="c" id="c5">–</span></div>
-        <div class="stage" id="st6"><span class="n">6</span><span>OpenFlow rule on s1<span class="d">ovs-ofctl add-flow (priority 150 / 200)</span></span><span class="c" id="c6">none</span></div>
-      </div>
-      <div class="probs" id="probs"></div>
-      <div class="ladder">
-        <div class="rung" data-t="NONE"><b>TIER 0</b>Normal: forwarded, monitored by AI</div>
-        <div class="rung" data-t="TIER1"><b>TIER 1</b>Watch: flagged and logged, still forwarded (low confidence)</div>
-        <div class="rung" data-t="TIER2"><b>TIER 2</b>Scrub: steered to Modbus scrubber; reads OK, writes blocked</div>
-        <div class="rung" data-t="TIER3"><b>TIER 3</b>Isolate: every packet from the host dropped at the switch</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Launch an attack from 10.0.0.66 <span class="q" data-tip="These run real attack tools on the 'attacker' host inside Mininet. Each attack starts from a clean plant (previous blocks removed, pressure normal), so every incident report covers exactly one attack. The report is generated automatically 8 s after it ends.">?</span></h2>
-      <div class="attacks">
-        <button class="atk" data-cmd="attack_write">
-          <div class="h">💥 Unauthorized write <span class="m">MITRE T0855 · T0836</span></div>
-          <div class="w">Forces the booster pump ON, switches the PLC to manual and raises the trip to 100 % (30 s).</div>
-          <div class="o"><div class="bad"><b>DEFENCE OFF</b>pressure passes MAOP → rupture risk</div><div class="good"><b>DEFENCE ON</b>TIER 2: writes blocked, setpoints restored</div></div>
-        </button>
-        <button class="atk" data-cmd="attack_flood">
-          <div class="h">🌊 Modbus flood (DoS) <span class="m">MITRE T0814</span></div>
-          <div class="w">Thousands of requests per second at the PLC to blind the operators (20 s).</div>
-          <div class="o"><div class="bad"><b>DEFENCE OFF</b>flood keeps hitting the PLC</div><div class="good"><b>DEFENCE ON</b>TIER 3: attacker isolated in &lt;1 s</div></div>
-        </button>
-        <button class="atk" data-cmd="attack_recon">
-          <div class="h">🔎 Reconnaissance scan <span class="m">MITRE T0846 · T0888</span></div>
-          <div class="w">Sweeps unit IDs, registers and odd function codes to map the PLC (20 s).</div>
-          <div class="o"><div class="bad"><b>DEFENCE OFF</b>attacker learns the register map</div><div class="good"><b>DEFENCE ON</b>escalates to isolation</div></div>
-        </button>
-      </div>
-      <div class="running" id="running"></div>
-      <div class="kpis">
-        <div class="kpi"><div class="v" id="k-blocked">0</div><div class="l">writes blocked <span class="q" data-tip="Modbus write commands from the attacker rejected by the scrubber (TIER 2) since the last reset.">?</span></div></div>
+      <h2>Defence actions and numbers</h2>
+      <div class="kpis kpis-2">
         <div class="kpi"><div class="v" id="k-lat">–</div><div class="l">model latency <span class="q" data-tip="Average time from the last packet of a window to the alert (parsing + inference), over the latest alerts.">?</span></div></div>
-        <div class="kpi"><div class="v" id="k-hmi">–</div><div class="l">HMI polls OK <span class="q" data-tip="Share of the operator HMI's 500 ms polls that succeeded. OT-Shield must stop the attacker without disturbing legitimate operations.">?</span></div></div>
         <div class="kpi"><div class="v" id="k-alerts">0</div><div class="l">alerts since reset <span class="q" data-tip="Windows the model scored as attack (P ≥ 0.5). The timeline shows at most one per host every 8 s.">?</span></div></div>
       </div>
       <div id="mits"></div>
     </div>
-  </div>
+  </section>
 
-  <!-- ===== row 2b: inside the model ===== -->
-  <div class="row r4">
-    <div class="card">
-      <h2>Inside the AI model: what it sees and what it decides, live <span class="q" data-tip="For every client→PLC conversation the sensor keeps the last 32 Modbus messages (a window). Every 8 new messages, the Hybrid CNN + Transformer outputs four probabilities. Each coloured cell below is one message the model actually looked at. It uses only the content and timing of the Modbus messages, never the IP addresses.">?</span></h2>
-      <p class="explain">One card per conversation. The strip is the exact window of 32 Modbus messages the model judged last (tall cells = requests, short = replies). The bar shows its output probabilities.</p>
-      <div class="keyrow">
-        <span><i style="background:#338ced"></i>read request (FC1-4)</span><span><i style="background:#ec4647"></i>write request (FC5/6/15/16)</span>
-        <span><i style="background:#a78bfa"></i>unusual function code</span><span><i style="background:#4b5b7e"></i>normal reply</span><span><i style="background:#f2a600"></i>error reply (exception)</span>
+  <!-- ===================== PAGE: AI BRAIN ===================== -->
+  <section class="page" data-page="ai">
+    <p class="lead">The evidence: what the AI actually looked at, and how it decided whether each conversation is safe or an attack.</p>
+    <div class="row r4">
+      <div class="card">
+        <h2>Inside the AI model: what it sees and what it decides, live <span class="q" data-tip="For every client→PLC conversation the sensor keeps the last 32 Modbus messages (a window). Every 8 new messages, the Hybrid CNN + Transformer outputs four probabilities. Each coloured cell below is one message the model actually looked at. It uses only the content and timing of the Modbus messages, never the IP addresses.">?</span></h2>
+        <p class="explain">One card per conversation. The strip is the exact window of 32 Modbus messages the model judged last (tall cells = requests, short = replies). The bar shows its output probabilities.</p>
+        <div class="keyrow">
+          <span><i style="background:#338ced"></i>read request (FC1-4)</span><span><i style="background:#ec4647"></i>write request (FC5/6/15/16)</span>
+          <span><i style="background:#a78bfa"></i>unusual function code</span><span><i style="background:#4b5b7e"></i>normal reply</span><span><i style="background:#f2a600"></i>error reply (exception)</span>
+        </div>
+        <div class="keyrow">
+          <span><i style="background:#22c55e"></i>P(benign)</span><span><i style="background:#a78bfa"></i>P(recon)</span><span><i style="background:#ec4647"></i>P(unauthorized write)</span><span><i style="background:#f47230"></i>P(flood)</span>
+        </div>
+        <div id="convs"><div class="empty">Waiting for the first window (32 messages)…</div></div>
       </div>
-      <div class="keyrow">
-        <span><i style="background:#22c55e"></i>P(benign)</span><span><i style="background:#a78bfa"></i>P(recon)</span><span><i style="background:#ec4647"></i>P(unauthorized write)</span><span><i style="background:#f47230"></i>P(flood)</span>
+      <div class="card">
+        <h2>Live decision feed <span class="q" data-tip="Every inference the model makes, newest first, including the benign ones. P(attack) = 1 - P(benign). An alert is raised when P(attack) ≥ 0.5; the policy then picks the response tier.">?</span></h2>
+        <p class="explain">Every window the model classified, newest first. Rows turn red when P(attack) ≥ 0.5 and an alert is raised.</p>
+        <div class="feedwrap"><table id="feed"><thead><tr><th>time</th><th>conversation</th><th>verdict</th><th>P(attack)</th><th>infer</th></tr></thead><tbody></tbody></table></div>
       </div>
-      <div id="convs"><div class="empty">Waiting for the first window (32 messages)…</div></div>
     </div>
-    <div class="card">
-      <h2>Live decision feed <span class="q" data-tip="Every inference the model makes, newest first, including the benign ones. P(attack) = 1 - P(benign). An alert is raised when P(attack) ≥ 0.5; the policy then picks the response tier.">?</span></h2>
-      <p class="explain">Every window the model classified, newest first. Rows turn red when P(attack) ≥ 0.5 and an alert is raised.</p>
-      <div class="feedwrap"><table id="feed"><thead><tr><th>time</th><th>conversation</th><th>verdict</th><th>P(attack)</th><th>infer</th></tr></thead><tbody></tbody></table></div>
-    </div>
-  </div>
+  </section>
 
-  <!-- ===== row 3: timeline | chart | reports ===== -->
-  <div class="row r3">
-    <div class="card">
-      <h2>What is happening, step by step</h2>
-      <p class="explain">Plain-English log of attacks, AI alerts, OpenFlow actions and reports (newest first). Click a purple report line to open it.</p>
-      <ul id="timeline"></ul>
+  <!-- ===================== PAGE: REPORTS ===================== -->
+  <section class="page" data-page="reports">
+    <p class="lead">One report is written automatically after every attack. Compare a Defence OFF report with a Defence ON report to see what OT-Shield changes.</p>
+    <div class="row rp">
+      <div class="card">
+        <h2>Incident reports <span class="q" data-tip="One report per attack, written automatically 8 s after it ends: verdict, detection and response times, pressure chart, model probabilities, OpenFlow rules, scrubber log, HMI availability, MITRE mapping and recommendations. Printable / Save as PDF.">?</span></h2>
+        <p class="explain">Click one for the summary, then open the full report for all the evidence.</p>
+        <div id="reports"><div class="empty">No incidents yet. Launch an attack.</div></div>
+      </div>
+      <div class="card">
+        <h2>Line pressure, last 3 minutes</h2>
+        <p class="explain">% of MAOP. Red dashed = MAOP (70 bar). Amber dotted = normal trip (70 %). Shaded = attack running.</p>
+        <svg id="chart" viewBox="0 0 420 230" width="100%" role="img" aria-label="Line pressure history"></svg>
+      </div>
     </div>
-    <div class="card">
-      <h2>Line pressure, last 3 minutes</h2>
-      <p class="explain">% of MAOP. Red dashed = MAOP (70 bar). Amber dotted = normal trip (70 %). Shaded = attack running.</p>
-      <svg id="chart" viewBox="0 0 420 230" width="100%" role="img" aria-label="Line pressure history"></svg>
-    </div>
-    <div class="card">
-      <h2>Incident reports <span class="q" data-tip="One report per attack, written automatically 8 s after it ends: verdict, detection and response times, pressure chart, model probabilities, OpenFlow rules, scrubber log, HMI availability, MITRE mapping and recommendations. Printable / Save as PDF.">?</span></h2>
-      <p class="explain">Generated automatically after every attack. Click one for the summary, then open the full report for all the evidence.</p>
-      <div id="reports"><div class="empty">No incidents yet. Launch an attack.</div></div>
-    </div>
-  </div>
+  </section>
+
   <footer>OT-Shield · Mininet + Open vSwitch (OpenFlow 1.3) · Modbus/TCP · Hybrid CNN + Transformer · analyst view: <a href="http://localhost:8501" target="_blank">localhost:8501</a></footer>
 </div>
 
@@ -390,7 +458,21 @@ $("def-off").onclick = () => send("mode_ALERT_ONLY");
 $("reset").onclick = () => send("reset");
 document.querySelectorAll(".atk").forEach((b) => (b.onclick = () => send(b.dataset.cmd)));
 $("open-help").onclick = () => $("m-help").classList.add("show");
-$("open-reports").onclick = () => { if (REPORTS.length) showReport(REPORTS[0].id); else $("reports").scrollIntoView({ behavior: "smooth" }); };
+
+// ------------------------------------------------------------------ page router (#live / #network / #ai / #reports)
+const PAGES = ["live", "network", "ai", "reports"];
+function route() {
+  let p = location.hash.slice(1);
+  if (!PAGES.includes(p)) p = "live";
+  document.querySelectorAll(".page").forEach((s) => s.classList.toggle("active", s.dataset.page === p));
+  document.querySelectorAll(".tab").forEach((a) => {
+    const on = a.dataset.page === p;
+    a.classList.toggle("active", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+}
+window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+route();
 document.querySelectorAll(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m || e.target.hasAttribute("data-close")) m.classList.remove("show"); }));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".modal").forEach((m) => m.classList.remove("show")); });
 
@@ -691,19 +773,28 @@ function modelPanel() {
 function story() {
   const el = $("story"), tag = el.querySelector(".tag"), t = $("story-txt");
   const tier = S.mitigations["10.0.0.66"], on = S.mode === "OTSHIELD", pl = S.pipeline;
-  let c = "ok", g = "NORMAL", m = `Pipeline operating normally at ${pl.pressure_bar.toFixed(1)} bar (${pl.pressure_pct.toFixed(0)} % of MAOP). The HMI polls the PLC every 500 ms and the AI sensor checks every Modbus message. ${on ? "Defence is ON." : "Defence is OFF."} Next: launch an attack (right).`;
+  let c = "ok", g = "NORMAL", m = `Pipeline operating normally at ${pl.pressure_bar.toFixed(1)} bar (${pl.pressure_pct.toFixed(0)} % of MAOP). The HMI polls the PLC every 500 ms and the AI sensor checks every Modbus message. ${on ? "Defence is ON." : "Defence is OFF."} Next: launch an attack (below).`;
   if (!S.controller) { c = "warn"; g = "OFFLINE"; m = "OT-Shield is not running. Double-click 'Start OT-Shield' on the Desktop and wait about 20 s."; }
   else if (pl.overpressure) { c = "bad"; g = "OVERPRESSURE"; m = `Line pressure ${pl.pressure_bar.toFixed(1)} bar is ABOVE MAOP (70 bar). The attacker forced the pump on and raised the trip${on ? "" : "; with defence OFF nothing stopped it"}. On a real pipeline: rupture / spill risk.`; }
   else if (tier === "TIER3") { c = "act"; g = "ISOLATED"; m = "Attacker isolated: OpenFlow drop rules on switch s1 discard every packet from 10.0.0.66. The operator HMI keeps polling normally."; }
   else if (tier === "TIER2") { c = "act"; g = "SCRUBBING"; m = `The attacker's Modbus traffic is steered to the scrubber: ${S.kpi.blocked_writes} write commands blocked, reads still answered. The HMI restored the safe setpoints, so the PLC controls pressure automatically again.`; }
-  else if (S.attack && !on) { c = "bad"; g = "UNDEFENDED"; m = `${KIND[S.attack]} attack in progress. The AI detects it (middle panel) but defence is OFF, so nothing is blocked. Watch the pressure gauge.`; }
+  else if (S.attack && !on) { c = "bad"; g = "UNDEFENDED"; m = `${KIND[S.attack]} attack in progress. The AI detects it (see the AI Brain page) but defence is OFF, so nothing is blocked. Watch the pressure gauge.`; }
   else if (S.attack) { c = "warn"; g = "ATTACK"; m = `${KIND[S.attack]} attack started from 10.0.0.66. The AI sensor is classifying the traffic…`; }
   else if (S.incident && S.incident.phase === "settling") { c = "info"; g = "REPORTING"; m = `Attack finished. Collecting evidence: the incident report opens automatically in ${Math.max(0, Math.ceil(S.incident.report_at - S.now))} s.`; }
   else if (!on) { c = "warn"; g = "DEFENCE OFF"; m = "Defence is OFF: attacks will be detected and logged but NOT blocked. Launch 'Unauthorized write' to see the impact."; }
   el.className = c; tag.textContent = g; t.textContent = m;
+  $("story-link").style.display = ["OVERPRESSURE", "UNDEFENDED", "ATTACK", "SCRUBBING", "ISOLATED"].includes(g) ? "" : "none";
 }
+const STEPS = [
+  ["Turn Defence OFF", "Show the pipeline unprotected", () => send("mode_ALERT_ONLY"), "Do it →"],
+  ["Launch the pump take-over", "Watch the pressure climb past the safe limit", () => send("attack_write"), "Launch attack →"],
+  ["Turn Defence ON", "OT-Shield switches on (the plant resets)", () => send("mode_OTSHIELD"), "Do it →"],
+  ["Launch the same attack again", "This time the hacker's commands get blocked", () => send("attack_write"), "Launch attack →"],
+  ["Flood the controller", "The hacker is locked out, the operator is unaffected", () => send("attack_flood"), "Launch attack →"],
+  ["Read the reports", "Open a report and compare Defence OFF with Defence ON", () => { location.hash = "#reports"; }, "Open reports →"],
+];
 function guide() {
-  const has = (kind, mode) => REPORTS.some((r) => r.kind === kind && r.mode === mode);
+  const has =(kind, mode) => REPORTS.some((r) => r.kind === kind && r.mode === mode);
   const done = [
     S.mode === "ALERT_ONLY" || has("write", "ALERT_ONLY"),
     has("write", "ALERT_ONLY"),
@@ -713,7 +804,20 @@ function guide() {
     !!localStorage.getItem("ots_opened_report") && has("write", "OTSHIELD"),
   ];
   const next = done.findIndex((d) => !d);
-  done.forEach((d, i) => ($("g" + (i + 1)).className = "step" + (d ? " done" : i === next ? " next" : "")));
+  document.querySelectorAll("#sdots i").forEach((d, i) => (d.className = done[i] ? "done" : i === next ? "next" : ""));
+  const go = $("st-go");
+  if (next === -1) {
+    $("st-count").textContent = "Demo complete";
+    $("st-title").textContent = "You have seen both sides: Defence OFF and Defence ON";
+    $("st-desc").textContent = "Run any attack again from the buttons below, or compare the reports.";
+    go.textContent = "Open reports →"; go.onclick = () => { location.hash = "#reports"; }; go.disabled = false;
+    return;
+  }
+  const [title, desc, action, label] = STEPS[next];
+  $("st-count").textContent = `Step ${next + 1} of ${STEPS.length}`;
+  $("st-title").textContent = title; $("st-desc").textContent = desc;
+  go.textContent = label; go.onclick = action;
+  go.disabled = !S.controller || (!!S.attack && next < STEPS.length - 1);
 }
 function panels() {
   $("conn-dot").className = "dot" + (S.controller ? " on" : "");
@@ -731,7 +835,7 @@ function panels() {
   const names = { "10.0.0.66": "Attacker", "10.0.0.10": "HMI", "10.0.0.30": "Eng WS" };
   const m = Object.entries(S.mitigations);
   $("mits").innerHTML = m.length ? `<div class="muted" style="font-size:12px;margin-top:10px">Active OpenFlow mitigations</div>` + m.map(([ip, t]) =>
-    `<div class="mit"><span class="t" style="background:${TIERC[t]}">${t}</span><span>${names[ip] || ip} <span class="dim">${ip}</span></span><button data-ip="${ip}" title="Remove the OpenFlow rules for this host">Release</button></div>`).join("") : "";
+    `<div class="mit"><span class="t" style="background:${TIERC[t]}">${t}</span><span>${names[ip] || ip} <span class="dim">${ip}</span></span><button data-ip="${ip}" title="Remove the OpenFlow rules for this host">Release</button></div>`).join("") : '<div class="empty" style="margin-top:10px">No hosts are being blocked right now.</div>';
   $("mits").querySelectorAll("button").forEach((b) => (b.onclick = async () => { await fetch(`/api/release/${b.dataset.ip}`, { method: "POST" }); poll(); }));
   $("timeline").innerHTML = S.events.slice().reverse().map((e) => {
     const rid = e.kind === "report" ? (e.text.match(/INC-[0-9]{8}-[0-9]{6}-[a-z]+/) || [""])[0] : "";
@@ -778,7 +882,26 @@ async function poll() {
   catch (e) { if (S) S.controller = false; else return; }
   if (seenReport === undefined) seenReport = S.last_report || null;
   else if (S.last_report && S.last_report !== seenReport) { seenReport = S.last_report; await loadReports(); showReport(S.last_report); }
-  story(); guide(); panels(); drawPid(); pvPanel(); aiPanel(); modelPanel(); paintNetwork(); drawChart();
+  story(); guide(); panels(); tiles(); drawPid(); pvPanel(); aiPanel(); modelPanel(); paintNetwork(); drawChart();
+}
+
+// ------------------------------------------------------------------ plain-English tiles + nav badge
+function setTile(id, value, cls, sub) {
+  const e = $(id); e.className = "tile " + cls;
+  if (value != null) e.querySelector(".tv").textContent = value;
+  if (sub != null) e.querySelector(".ts").textContent = sub;
+}
+function tiles() {
+  const pl = S.pipeline, pct = pl.pressure_pct, sub = `${pl.pressure_bar.toFixed(1)} bar · ${pct.toFixed(0)} % of the safe maximum`;
+  if (pl.overpressure || pct > 100) setTile("tl-p", "DANGER", "bad", sub);
+  else if (pct > 75) setTile("tl-p", "High", "warn", sub);
+  else setTile("tl-p", "Safe", "ok", sub);
+  const forced = pl.manual && pl.pump_on;
+  setTile("tl-pump", pl.pump_on ? "Running" : "Stopped", forced ? "bad" : "ok", forced ? "⚠ forced on by the hacker" : pl.manual ? "manual mode" : "automatic control");
+  setTile("tl-blocked", null, S.kpi.blocked_writes ? "warn" : "ok");
+  setTile("tl-hmi", null, S.kpi.hmi_polls && S.kpi.hmi_fail_pct > 5 ? "warn" : "ok");
+  const la = S.last_alert;
+  $("ai-dot").style.display = la && S.now - la.ts < 15 ? "inline-block" : "none";
 }
 loadReports().then(() => { poll(); setInterval(poll, 500); setInterval(loadReports, 10000); });
 requestAnimationFrame(animate);
