@@ -8,7 +8,7 @@ venv/
 *.egg-info/
 
 # Data & Captures
-data/
+/data/
 *.pcap
 *.pcapng
 *.npz
